@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Status__c</fullName>
+    <label>Status</label>
+    <type>Picklist</type>
+    <valueSet>
+        <valueSetDefinition>
+            <value><fullName>Aberta</fullName><default>true</default><label>Aberta</label></value>
+            <value><fullName>Paga</fullName><default>false</default><label>Paga</label></value>
+            <value><fullName>Cancelada</fullName><default>false</default><label>Cancelada</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

@@ -1,0 +1,9 @@
+<template>
+    <lightning-card title="Faturas abertas">
+        <template lwc:if={faturas.data}>
+            <template for:each={faturas.data} for:item="f">
+                <p key={f.Id}>{f.Name}: {f.Valor__c}</p>
+            </template>
+        </template>
+    </lightning-card>
+</template>

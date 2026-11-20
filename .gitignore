@@ -1,0 +1,27 @@
+# Config local (org, caminhos): cada pessoa tem o seu
+config.yml
+
+# Dados da sua org: nunca neste repositorio
+vault/
+salesforce/force-app/
+site/content/
+sync/.state/
+.teste/
+
+# Credenciais do sf CLI
+.sf/
+.sfdx/
+**/.sf/
+**/.sfdx/
+
+# Node
+node_modules/
+
+# Site
+site/.env
+site/public/
+site/.quartz-cache/
+
+# Sistema
+.DS_Store
+Thumbs.db

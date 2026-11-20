@@ -1,0 +1,23 @@
+{
+  "name": "sparkvault",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "retrieve": "node retrieve.mjs",
+    "generate": "node generate.mjs",
+    "uso": "node uso.mjs",
+    "saude": "node saude.mjs",
+    "publicar": "node publish.mjs",
+    "sync": "node sync.mjs --origem=manual",
+    "sync:sem-commit": "node retrieve.mjs && node generate.mjs",
+    "agendar": "pwsh -NoProfile -File agendar.ps1",
+    "site": "node site.mjs",
+    "site:push": "node site.mjs --push",
+    "test": "node teste.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^4.5.0",
+    "yaml": "^2.6.1"
+  }
+}

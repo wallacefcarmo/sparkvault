@@ -1,0 +1,61 @@
+filters:
+  or:
+    - file.inFolder("Projetos")
+    - file.inFolder("Ideias")
+properties:
+  status:
+    displayName: Status
+  area:
+    displayName: Área
+  sistemas:
+    displayName: Sistemas
+  objetos:
+    displayName: Objetos
+  relacionados:
+    displayName: Relacionados
+  depende_de:
+    displayName: Depende de
+  esforco:
+    displayName: Esforço
+  ganho:
+    displayName: Ganho
+  veredito:
+    displayName: Veredito
+  analise:
+    displayName: Análise
+views:
+  - type: table
+    name: Projetos por status
+    filters:
+      and:
+        - file.inFolder("Projetos")
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - file.name
+      - area
+      - sistemas
+      - depende_de
+      - atualizado
+  - type: table
+    name: Ideias
+    filters:
+      and:
+        - file.inFolder("Ideias")
+    order:
+      - file.name
+      - status
+      - veredito
+      - esforco
+      - ganho
+      - objetos
+  - type: table
+    name: Aguardando análise
+    filters:
+      and:
+        - file.inFolder("Ideias")
+        - analise != "feita"
+    order:
+      - file.name
+      - file.ctime

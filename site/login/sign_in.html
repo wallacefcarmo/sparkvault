@@ -1,0 +1,209 @@
+{{define "sparkvault-estilo"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0.2 -0.6 34.4 34.4'%3E%3Cpath fill='%239f5cf6' d='M9.2 28.5A7.7 7.7 0 0 1 7.6 13.3a9.6 9.6 0 0 1 18-2.3 7.2 7.2 0 0 1-.9 17.5z'/%3E%3Cpath fill='%23fff' d='M18.4 8.4 12.6 18h3.6l-1.9 8.6 6.3-10.4h-3.7z'/%3E%3C/svg%3E">
+<style>
+  /* Tela de login: ceu de tempestade roxa
+     na tela inteira e um cartao no meio. Tudo inline: o oauth2-proxy serve esta pagina
+     antes do login, sem acesso aos arquivos do site. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; padding: 24px; position: relative; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #f4edff;
+    background: #1d0a34;
+  }
+  .ceu {
+    position: fixed; inset: 0; overflow: hidden;
+    background:
+      radial-gradient(85% 45% at 30% 8%, rgba(214, 92, 214, .55), rgba(214, 92, 214, 0) 70%),
+      radial-gradient(70% 40% at 78% 2%, rgba(168, 56, 190, .45), rgba(168, 56, 190, 0) 72%),
+      radial-gradient(110% 60% at 55% 108%, rgba(126, 58, 200, .6), rgba(126, 58, 200, 0) 70%),
+      linear-gradient(180deg, #2b0d3f 0%, #1d0a34 28%, #221043 60%, #341456 84%, #4a1d76 100%);
+  }
+  /* Sombra no meio: o cartao nao disputa com as nuvens claras atras dele */
+  .ceu::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(42% 46% at 50% 50%, rgba(12, 4, 28, .62), rgba(12, 4, 28, .28) 55%, transparent 78%);
+  }
+  .clarao { position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; animation: clarao 7s linear infinite; }
+  .clarao.c1 { background: radial-gradient(42% 34% at 44% 42%, rgba(246, 230, 255, .95), rgba(205, 130, 246, .35) 45%, transparent 72%); }
+  .clarao.c2 { background: radial-gradient(38% 30% at 76% 26%, rgba(240, 214, 255, .8), rgba(190, 110, 236, .3) 48%, transparent 74%);
+    animation-duration: 13s; animation-delay: -5s; }
+  .raio {
+    position: absolute; aspect-ratio: 3 / 8; height: auto; opacity: 0;
+    fill: none; stroke: #fbf3ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 0 7px rgba(232, 180, 255, .95)) drop-shadow(0 0 18px rgba(168, 85, 247, .7));
+    animation: faisca 7s linear infinite;
+  }
+  .raio.r1 { left: 41%; top: 2%; width: 7%; }
+  .raio.r2 { left: 16%; top: 6%; width: 5%; transform: scaleX(-1); animation-duration: 9s; animation-delay: -3s; }
+  .raio.r3 { left: 72%; top: 4%; width: 4.5%; animation-duration: 11s; animation-delay: -7s; }
+  .raio.r4 { left: 58%; top: 26%; width: 4%; transform: scaleX(-1); animation-duration: 13s; animation-delay: -10s; }
+  .raio.r5 { left: 7%; top: 30%; width: 4%; animation-duration: 17s; animation-delay: -4s; }
+  .nuvem { position: absolute; width: var(--w, 30%); aspect-ratio: 20 / 9; height: auto; overflow: visible;
+    animation: deriva var(--t, 60s) ease-in-out infinite alternate; animation-delay: var(--atraso, 0s); }
+  .nuvem.longe { fill: rgba(146, 86, 196, .4); --d: 3%; --t: 75s; filter: blur(7px); }
+  .nuvem.meio { fill: rgba(58, 26, 96, .78); --d: 5%; --t: 58s; filter: blur(1px); }
+  .nuvem.perto { fill: rgba(24, 9, 44, .96); --d: 7%; --t: 44s; }
+  .n1 { left: -6%; top: 2%; --w: 28%; --atraso: -20s; }
+  .n2 { left: 24%; top: -4%; --w: 32%; --atraso: -50s; }
+  .n3 { left: 62%; top: 0%; --w: 34%; --atraso: -64s; }
+  .n4 { left: -8%; top: 24%; --w: 26%; --atraso: -10s; }
+  .n5 { left: 30%; top: 20%; --w: 30%; --atraso: -35s; }
+  .n6 { left: 72%; top: 26%; --w: 30%; --atraso: -42s; }
+  .n7 { left: 14%; top: 46%; --w: 32%; --atraso: -22s; }
+  .n8 { left: 52%; top: 48%; --w: 34%; --atraso: -5s; }
+  .n9 { left: -10%; top: 64%; --w: 36%; --atraso: -28s; }
+  .n10 { left: 30%; top: 72%; --w: 40%; --atraso: -15s; }
+  .n11 { left: 68%; top: 68%; --w: 38%; --atraso: -38s; }
+  @keyframes deriva { from { transform: translateX(calc(var(--d) * -1)); } to { transform: translateX(var(--d)); } }
+  /* Pulso duplo e curto: parece raio de verdade, nao pisca-pisca */
+  @keyframes clarao { 0%, 74%, 100% { opacity: 0; } 75% { opacity: .95; } 77% { opacity: .14; } 79% { opacity: .75; } 84% { opacity: 0; } }
+  @keyframes faisca { 0%, 74%, 100% { opacity: 0; } 75% { opacity: 1; } 77% { opacity: .12; } 79% { opacity: .9; } 83% { opacity: 0; } }
+
+  .cartao {
+    position: relative; z-index: 1; display: grid; justify-items: center; gap: 18px; width: min(420px, 100%);
+    padding: 40px 36px; text-align: center;
+    border: 1px solid rgba(255, 255, 255, .1); border-radius: 22px;
+    background: rgba(22, 12, 38, .82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 24px 60px rgba(10, 4, 24, .55);
+    animation: entra .5s ease-out both;
+  }
+  @keyframes entra { from { opacity: 0; transform: translateY(10px); } }
+  .marca-icone { width: 76px; height: 76px; filter: drop-shadow(0 6px 18px rgba(159, 92, 246, .45)); }
+  .marca { font-size: 19px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  h1 { font-size: 22px; font-weight: 650; margin: 0; }
+  p { margin: 0; max-width: 40ch; color: rgba(244, 237, 255, .72); font-size: 13.5px; line-height: 1.5; }
+  form { margin: 0; width: 100%; display: grid; justify-items: center; }
+  .aviso {
+    width: 100%; padding: 10px 12px; border-radius: 10px; font-size: 13.5px;
+    color: #f4edff; background: rgba(159, 92, 246, .18); border: 1px solid rgba(196, 160, 255, .3);
+  }
+  .aviso[hidden] { display: none; }
+  .aviso.erro { background: rgba(234, 0, 30, .16); border-color: rgba(255, 140, 150, .35); }
+  /* Botao no padrao da Microsoft: fundo branco, borda #8c8c8c, texto #5e5e5e, logotipo a esquerda */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 12px 22px; font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
+    color: #5e5e5e; background: #fff; border: 1px solid #8c8c8c; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12); transition: background-color .15s, box-shadow .15s;
+  }
+  .btn:hover { background: #f3f3f3; border-color: #6d6d6d; box-shadow: 0 2px 6px rgba(0, 0, 0, .14); }
+  .btn:focus-visible { outline: 3px solid #c4a0ff; outline-offset: 2px; }
+  .btn.secundario { color: #f4edff; background: transparent; border-color: rgba(255, 255, 255, .28); box-shadow: none; font-size: 14px; padding: 9px 16px; }
+  .btn.secundario:hover { background: rgba(255, 255, 255, .08); }
+  .logo-ms { width: 21px; height: 21px; flex: none; }
+  .rodape { font-size: 12px; color: rgba(244, 237, 255, .5); }
+  .rodape code { font-size: 11px; }
+
+  @media (max-width: 640px) {
+    body { padding: 16px; }
+    .cartao { padding: 28px 20px; gap: 14px; border-radius: 18px; }
+    h1 { font-size: 20px; }
+    .nuvem { --w: 60% !important; }
+    .raio { width: 10% !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+  }
+</style>
+{{end}}
+
+{{define "sparkvault-ceu"}}
+<div class="ceu" aria-hidden="true">
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <path id="forma-nuvem" d="M22 90a20 20 0 0 1 2-39.8A28 28 0 0 1 78 30a34 34 0 0 1 62 4 26 26 0 0 1 40 24 16 16 0 0 1-2 32z" />
+      <path id="forma-raio" d="M19 1 11 27l7 2L7 52l7 2-9 25M11 27l-8 8M18 29l8 9M14 54l7 7" />
+    </defs>
+  </svg>
+  <div class="clarao c1"></div>
+  <div class="clarao c2"></div>
+  <svg class="raio r4" viewBox="0 0 30 80"><use href="#forma-raio" /></svg>
+  <svg class="raio r5" viewBox="0 0 30 80"><use href="#forma-raio" /></svg>
+  <svg class="nuvem longe n1" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem longe n2" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem longe n3" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem meio n4" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem meio n5" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem meio n6" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="raio r1" viewBox="0 0 30 80"><use href="#forma-raio" /></svg>
+  <svg class="raio r2" viewBox="0 0 30 80"><use href="#forma-raio" /></svg>
+  <svg class="raio r3" viewBox="0 0 30 80"><use href="#forma-raio" /></svg>
+  <svg class="nuvem perto n7" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem perto n8" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem perto n9" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem perto n10" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+  <svg class="nuvem perto n11" viewBox="0 0 200 90"><use href="#forma-nuvem" /></svg>
+</div>
+{{end}}
+
+{{define "sparkvault-marca"}}
+<svg class="marca-icone" viewBox="0.2 -0.6 34.4 34.4" aria-hidden="true">
+  <defs>
+    <linearGradient id="sparkvault-nuvem" x1="15%" y1="0%" x2="75%" y2="100%">
+      <stop offset="0%" stop-color="#d8b4fe" />
+      <stop offset="50%" stop-color="#9f5cf6" />
+      <stop offset="100%" stop-color="#6d28d9" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#sparkvault-nuvem)" d="M9.2 28.5A7.7 7.7 0 0 1 7.6 13.3a9.6 9.6 0 0 1 18-2.3 7.2 7.2 0 0 1-.9 17.5z" />
+  <g fill="none" stroke="#f5edff" stroke-width="1.5" stroke-linecap="round" opacity=".9">
+    <path d="M14.2 12.6c-2.4-.9-4.9.5-5 3-1.6.8-1.9 3.3-.4 4.4-.5 2.3 1.6 4 3.9 3.3.7 1.4 2.4 1.5 3.3.8" />
+    <path d="M11.3 17.3c1.2-.2 2.2.4 2.5 1.4M10.6 21.2c.6-.9 1.7-1.2 2.6-.8" />
+    <path d="M18.6 12.4c2.5-.7 4.8.9 4.8 3.2 1.6.9 1.7 3.4.2 4.4.4 2.3-1.8 3.9-4 3.1-.6 1.2-1.9 1.5-2.9 1" />
+    <path d="M21.4 16.9c-1.2-.1-2.1.6-2.3 1.6M22 21.1c-.7-.8-1.8-1-2.6-.6" />
+  </g>
+  <path fill="#fff" d="M18.4 8.4 12.6 18h3.6l-1.9 8.6 6.3-10.4h-3.7z" />
+</svg>
+{{end}}
+
+{{define "sparkvault-logo-ms"}}
+<svg class="logo-ms" viewBox="0 0 21 21" aria-hidden="true">
+  <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+  <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+  <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+  <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+</svg>
+{{end}}
+
+{{define "sign_in.html"}}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <title>Entrar | Sparkvault</title>
+  {{template "sparkvault-estilo"}}
+</head>
+<body>
+  {{template "sparkvault-ceu"}}
+  <main class="cartao">
+    {{template "sparkvault-marca"}}
+    <div class="marca">Sparkvault</div>
+    <h1>Entrar no Sparkvault</h1>
+    <p>As ideias do time e a documentação viva da org Salesforce num lugar só. Use a sua conta Microsoft de trabalho.</p>
+    <div class="aviso" id="saiu" hidden>Você saiu do Sparkvault.</div>
+    {{ if eq .StatusCode 400 401 }}
+    <div class="aviso erro">Não foi possível entrar ({{.StatusCode}}). Tente de novo.</div>
+    {{ end }}
+    <form method="GET" action="{{.ProxyPrefix}}/start">
+      <input type="hidden" name="rd" value="{{.Redirect}}">
+      <button type="submit" class="btn">{{template "sparkvault-logo-ms"}}Entrar com Microsoft</button>
+    </form>
+    <div class="rodape">Acesso restrito à equipe</div>
+  </main>
+  <script>
+    // Depois de sair, o oauth2-proxy volta para "/?saiu=1": mostra o aviso e limpa o endereco,
+    // para o aviso nao reaparecer depois do proximo login.
+    if (new URLSearchParams(location.search).get("saiu") === "1") {
+      document.getElementById("saiu").hidden = false
+      var rd = document.querySelector('input[name="rd"]')
+      if (rd) rd.value = "/"
+      history.replaceState(null, "", "/")
+    }
+  </script>
+</body>
+</html>
+{{end}}

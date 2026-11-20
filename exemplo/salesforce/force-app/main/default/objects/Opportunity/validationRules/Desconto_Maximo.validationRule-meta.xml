@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Desconto_Maximo</fullName>
+    <active>true</active>
+    <errorConditionFormula>Desconto__c &gt; 0.5</errorConditionFormula>
+    <errorMessage>Desconto acima de 50% precisa de aprovação.</errorMessage>
+</ValidationRule>

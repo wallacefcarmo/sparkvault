@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <description>Marca a oportunidade com desconto alto para revisão.</description>
+    <label>Oportunidade - Desconto alto</label>
+    <processType>AutoLaunchedFlow</processType>
+    <status>Active</status>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector><targetReference>Desconto_Alto</targetReference></connector>
+        <object>Opportunity</object>
+        <recordTriggerType>CreateAndUpdate</recordTriggerType>
+        <triggerType>RecordBeforeSave</triggerType>
+    </start>
+    <decisions>
+        <name>Desconto_Alto</name>
+        <label>Desconto alto?</label>
+        <locationX>182</locationX>
+        <locationY>323</locationY>
+        <defaultConnectorLabel>Não</defaultConnectorLabel>
+        <rules>
+            <name>Sim</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Desconto__c</leftValueReference>
+                <operator>GreaterThan</operator>
+                <rightValue><numberValue>0.2</numberValue></rightValue>
+            </conditions>
+            <connector><targetReference>Marcar_Revisao</targetReference></connector>
+            <label>Sim</label>
+        </rules>
+    </decisions>
+    <assignments>
+        <name>Marcar_Revisao</name>
+        <label>Marcar revisão</label>
+        <locationX>50</locationX>
+        <locationY>431</locationY>
+        <assignmentItems>
+            <assignToReference>$Record.NextStep</assignToReference>
+            <operator>Assign</operator>
+            <value><stringValue>Revisar desconto</stringValue></value>
+        </assignmentItems>
+    </assignments>
+</Flow>

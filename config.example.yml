@@ -1,0 +1,69 @@
+# Sparkvault - configuracao. Copie para config.yml (que fica fora do Git) e ajuste.
+# Caminhos relativos sao a partir da raiz do repositorio. Absolutos tambem valem.
+
+# Org alvo das notas: alias do sf CLI (sf org login web -a <alias>).
+# Trocar a org e seguro: o primeiro sync depois da troca vira um marco no Changelog, sem listar as diferencas.
+org: MinhaOrg
+# Como a org aparece no topo de cada nota (ex.: producao, sandbox)
+orgDescricao: produção
+
+salesforceProject: salesforce
+manifest: salesforce/manifest/package.xml
+
+# Onde as notas sao geradas. Fica fora do Git deste repo.
+# Para ter historico da org, rode "git init" dentro dessa pasta (repo proprio e privado) e ligue gitCommit.
+vault: vault
+gitCommit: false
+
+# Cofre Obsidian onde Org/ e publicada. Org/ la e so do sync: nunca editar a mao.
+# Vazio = nao publica (as notas ficam so em vault/).
+cofreDestino: ""
+
+# Rotina agendada (npm run agendar, Windows): diaria | semanal
+frequencia: diaria
+horario: "06:30"
+# So quando frequencia = semanal: domingo|segunda|terca|quarta|quinta|sexta|sabado
+diaSemana: segunda
+
+# Ignorar itens de pacotes gerenciados (et4ae5__, dsfs__ etc.)
+ignorarGerenciados: true
+# Limite de nos para desenhar o diagrama Mermaid de um flow
+mermaidMaxNos: 120
+# Quantos valores de picklist listar por campo
+picklistMaxValores: 20
+
+# Uso da org: registros criados por objeto e atividade dos usuarios. So leitura (SOQL).
+# Pode medir outra org (ex.: notas da sandbox, uso da producao). Padrao: a mesma de `org`.
+uso:
+  ativo: false
+  # org: MinhaProducao
+  # Objetos filhos criados em massa por automacao: nao contam nos "criados" de cada usuario (so o mestre conta)
+  foraDaContaDeUsuario: []
+
+# Saude da org: preenchimento dos campos, limites, automacao, codigo e acesso. So leitura, so contagens.
+# Leva ~10 min: o sync dispara em segundo plano a cada `dias` e as notas usam a ultima medicao.
+saude:
+  ativo: false
+  # org: MinhaProducao
+  dias: 7
+  # Campo "sem dado": menos de X% dos registros preenchidos (caixa de selecao: marcados)
+  limitePreenchimentoPct: 1
+  # So avalia campo criado ha mais de N dias
+  idadeMinimaDias: 90
+  # Objetos com menos registros que isso nao entram na lista de campos sem dado
+  minimoRegistros: 50
+  # Versao de API abaixo da qual a classe aparece como antiga
+  apiMinima: 50
+  # Flows com mais versoes que isso aparecem na lista de limpeza
+  versoesFlowMax: 10
+
+# Site (Quartz). Veja docs/site.md. dir precisa ser um repositorio Git proprio e privado para o --push.
+site:
+  dir: ""
+  titulo: Sparkvault
+  descricao: Ideias do time ligadas à documentação viva da org Salesforce
+  # Pastas e notas do cofre que vao para o site, alem de Org/
+  pastasCofre: [Ideias, Projetos, Sistemas, Objetos]
+  notasCofre: ["Início.md", "Mapa de Integrações.md"]
+  # Commit + push do repo do site ao fim de cada sync
+  publicar: false
