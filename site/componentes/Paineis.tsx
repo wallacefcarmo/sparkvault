@@ -260,7 +260,7 @@ const SCRIPT = `
         const h = d.querySelector("summary > h3")
         const pil = d.querySelector(".situacao")
         const nome = semNum(h.textContent)
-        return { nome, n: numDo(h.textContent) ?? 0, tom: tomDeNome(nome) || (pil?.className.match(/s-(\\w+)/) ?? [])[1] ?? "", id: h.id }
+        return { nome, n: numDo(h.textContent) ?? 0, tom: tomDeNome(nome) || ((pil?.className.match(/s-(\\w+)/) ?? [])[1] ?? ""), id: h.id }
       })
       const total = partes.reduce((a, x) => a + x.n, 0)
       if (total) return { num: fmt(total), rotulo: "no total", tom: "", partes: partes.sort((a, b) => b.n - a.n) }

@@ -30,7 +30,9 @@ FROM nginx:1.27-alpine
 # Node leve para o micro-backend MCP (/api/*). Defina --build-arg INSTALL_SF_CLI=true para incluir o sf CLI no container.
 ARG INSTALL_SF_CLI=false
 RUN apk add --no-cache nodejs \
-    && if [ "$INSTALL_SF_CLI" = "true" ]; then apk add --no-cache npm && npm install -g @salesforce/cli --no-audit --no-fund; fi
+    && if [ "$INSTALL_SF_CLI" = "true" ]; then apk add --no-cache npm coreutils && npm install -g @salesforce/cli --no-audit --no-fund; fi
+# coreutils: o sf comeca com "#!/usr/bin/env -S node"; o env do busybox nao conhece -S
+# e toda consulta falhava com "/usr/bin/env: unrecognized option: S".
 COPY --from=oauth2 /bin/oauth2-proxy /usr/local/bin/oauth2-proxy
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx-sem-login.conf /etc/nginx/sem-login.conf
