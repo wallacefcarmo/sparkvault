@@ -55,27 +55,38 @@ const EXPLORER_SEM_ROLAR_PAGINA = `
 })()
 `
 
-// Marca do Sparkvault: cerebro numa nuvem, partido por um raio (mesmo desenho de estilo/icone.svg).
+// Marca do Sparkvault: cerebro numa nuvem, partido por um raio eletrico (mesmo desenho de estilo/icone.svg).
 const Marca = () => (
   <svg class="marca-icone" viewBox="0.2 -0.6 34.4 34.4" aria-hidden="true">
     <defs>
-      <linearGradient id="sparkvault-nuvem" x1="15%" y1="0%" x2="75%" y2="100%">
-        <stop offset="0%" stop-color="#d8b4fe" />
-        <stop offset="50%" stop-color="#9f5cf6" />
-        <stop offset="100%" stop-color="#6d28d9" />
+      <linearGradient id="sparkvault-nuvem" x1="15%" y1="0%" x2="80%" y2="100%">
+        <stop offset="0%" stop-color="#c4b5fd" />
+        <stop offset="48%" stop-color="#8b5cf6" />
+        <stop offset="100%" stop-color="#5b21b6" />
+      </linearGradient>
+      <linearGradient id="sparkvault-raio" x1="20%" y1="0%" x2="80%" y2="100%">
+        <stop offset="0%" stop-color="#fef9c3" />
+        <stop offset="100%" stop-color="#facc15" />
       </linearGradient>
     </defs>
     <path
       fill="url(#sparkvault-nuvem)"
       d="M9.2 28.5A7.7 7.7 0 0 1 7.6 13.3a9.6 9.6 0 0 1 18-2.3 7.2 7.2 0 0 1-.9 17.5z"
     />
-    <g fill="none" stroke="#f5edff" stroke-width="1.5" stroke-linecap="round" opacity=".9">
+    <g fill="none" stroke="#f5edff" stroke-width="1.45" stroke-linecap="round" opacity=".82">
       <path d="M14.2 12.6c-2.4-.9-4.9.5-5 3-1.6.8-1.9 3.3-.4 4.4-.5 2.3 1.6 4 3.9 3.3.7 1.4 2.4 1.5 3.3.8" />
       <path d="M11.3 17.3c1.2-.2 2.2.4 2.5 1.4M10.6 21.2c.6-.9 1.7-1.2 2.6-.8" />
       <path d="M18.6 12.4c2.5-.7 4.8.9 4.8 3.2 1.6.9 1.7 3.4.2 4.4.4 2.3-1.8 3.9-4 3.1-.6 1.2-1.9 1.5-2.9 1" />
       <path d="M21.4 16.9c-1.2-.1-2.1.6-2.3 1.6M22 21.1c-.7-.8-1.8-1-2.6-.6" />
     </g>
-    <path fill="#fff" d="M18.4 8.4 12.6 18h3.6l-1.9 8.6 6.3-10.4h-3.7z" />
+    <path
+      fill="url(#sparkvault-raio)"
+      stroke="#2e1065"
+      stroke-width="1.1"
+      stroke-linejoin="round"
+      paint-order="stroke fill"
+      d="M18.4 8.4 12.6 18h3.6l-1.9 8.6 6.3-10.4h-3.7z"
+    />
   </svg>
 )
 
@@ -104,6 +115,21 @@ const USUARIO = `
     mostrar()
     document.addEventListener("nav", mostrar)
   } catch {}
+})()
+`
+
+// Garante que a aba ativa (ex.: Acoes, Mudancas) apareca na barra horizontal no celular/tablet
+const ROLAR_ABA_ATIVA = `
+(() => {
+  const focarAba = () => {
+    const ativa = document.querySelector('.abas a[aria-current="page"]')
+    const nav = ativa?.parentElement
+    if (!ativa || !nav || nav.scrollWidth <= nav.clientWidth) return
+    const alvo = ativa.offsetLeft - (nav.clientWidth - ativa.offsetWidth) / 2
+    nav.scrollTo({ left: Math.max(0, alvo) })
+  }
+  focarAba()
+  document.addEventListener("nav", focarAba)
 })()
 `
 
@@ -168,6 +194,7 @@ export default (() => {
     Search.afterDOMLoaded,
     Darkmode.afterDOMLoaded,
     USUARIO,
+    ROLAR_ABA_ATIVA,
   )
   return Topo
 }) satisfies QuartzComponentConstructor
