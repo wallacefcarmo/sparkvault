@@ -11,8 +11,11 @@ permissions:
 jobs:
   teste:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -22,13 +25,13 @@ jobs:
         run: npm ci
         working-directory: sync
       - name: Sintaxe
-        run: for f in *.mjs; do node --check "$f"; done
-        working-directory: sync
+        run: |
+          for f in sync/*.mjs site/api/*.mjs; do node --check "$f"; done
       - name: Teste de ponta a ponta (metadados ficticios)
         run: npm test
         working-directory: sync
       - name: Sem dado de org no repositorio
         run: |
-          if git ls-files | grep -E '^(vault/|salesforce/force-app/|site/content/|config\.yml$)'; then
-            echo "Arquivo gerado ou config local no Git. Remova e confira o .gitignore."; exit 1
+          if git ls-files | grep -E '^(vault/|salesforce/force-app/|site/content/|config\.yml$|sync/\.state/|site/\.env$|\.teste/)|(^|/)\.(sf|sfdx)/|\(restrito\)'; then
+            echo "Arquivo gerado, restrito ou config local no Git. Remova e confira o .gitignore."; exit 1
           fi

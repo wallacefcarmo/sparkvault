@@ -247,7 +247,7 @@ function secAcesso({ saude, notes, link, tlink, esc, num, DIRS, frontmatter }) {
   const a = saude.acesso;
   if (!a) return '';
   const temNota = (nome) => Boolean(notes[`${DIRS.perm}/${nome}.md`]);
-  const lkPs = (nome, tabela) => (temNota(nome) ? (tabela ? tlink : link)('perm', nome) : `\`${esc(nome)}\``);
+  const lkPs = (nome, tabela) => (temNota(nome) ? (tabela ? tlink : link)('perm', nome) : `\`${String(nome ?? '').replace(/`/g, "'").replace(/\|/g, '\\|')}\``);
   // "Nome (tipo, pacote x, n)"; n = usuarios ativos, opcional
   const origemTxt = (o, tabela, n) => {
     const cont = n != null ? `, ${n}` : '';

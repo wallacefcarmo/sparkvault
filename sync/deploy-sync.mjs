@@ -3,31 +3,30 @@
 //   node "<sparkvault>/sync/deploy-sync.mjs" [argumentos do sf project deploy start]
 // Ex.: node ".../deploy-sync.mjs" --source-dir force-app/main/default/classes/Foo.cls -o MinhaSandbox
 // O exit code e o do deploy. O sync roda desacoplado (log em sync/.state/sync.log).
-import fs from 'node:fs';
 import path from 'node:path';
-import { spawn, spawnSync, execSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
 import { HERE, cfg, STATE } from './config.mjs';
+import { sfSpawnSync, sfSync } from './exec.mjs';
 const args = process.argv.slice(2);
 
-const quote = (a) => (/[\s"&|<>^]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
-const deploy = spawnSync('sf', ['project', 'deploy', 'start', ...args].map(quote), { stdio: 'inherit', shell: true });
+const deploy = sfSpawnSync(['project', 'deploy', 'start', ...args], { stdio: 'inherit' });
 const code = deploy.status ?? 1;
 if (code !== 0) process.exit(code);
 
-const sfJson = (cmd) => {
+const sfJson = (cmdArgs) => {
   try {
-    return JSON.parse(execSync(`sf ${cmd} --json`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).result;
+    return JSON.parse(sfSync([...cmdArgs, '--json'], { stdio: ['ignore', 'pipe', 'ignore'] })).result;
   } catch {
     return null;
   }
 };
-const username = (aliasOrUser) => sfJson(`org display -o ${quote(aliasOrUser)}`)?.username ?? aliasOrUser;
+const username = (aliasOrUser) => sfJson(['org', 'display', '-o', aliasOrUser])?.username ?? aliasOrUser;
 
 // org alvo do deploy: -o/--target-org explicito ou target-org padrao do projeto atual
 const i = args.findIndex((a) => a === '-o' || a === '--target-org' || a.startsWith('--target-org='));
 let alvo = i < 0 ? null : args[i].includes('=') ? args[i].split('=')[1] : args[i + 1];
-if (!alvo) alvo = sfJson('config get target-org')?.[0]?.value ?? null;
+if (!alvo) alvo = sfJson(['config', 'get', 'target-org'])?.[0]?.value ?? null;
 
 if (!alvo || username(alvo) !== username(cfg.org)) {
   console.log(`\nSparkvault: deploy em "${alvo ?? '?'}" (vault acompanha ${cfg.org}). Sync nao disparado.`);

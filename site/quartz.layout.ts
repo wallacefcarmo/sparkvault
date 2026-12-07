@@ -7,6 +7,7 @@ import Titulo from "./quartz/components/sparkvault/Titulo"
 import Rodape from "./quartz/components/sparkvault/Rodape"
 import Paineis from "./quartz/components/sparkvault/Paineis"
 import Classificador from "./quartz/components/sparkvault/Classificador"
+import Acoes from "./quartz/components/sparkvault/Acoes"
 
 // components shared across all pages
 export const sharedPageComponents: SharedLayout = {
@@ -32,6 +33,7 @@ export const defaultContentPageLayout: PageLayout = {
     Destaques(),
     Component.TagList(),
     Paineis(),
+    Acoes(),
   ],
   left: [topo, Component.Explorer()],
   right: [

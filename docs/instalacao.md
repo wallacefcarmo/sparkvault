@@ -18,13 +18,13 @@ Na org, o seu usuário precisa de "API Enabled" e de acesso à Metadata API. Em 
 ## 2. Baixar e testar
 
 ```bash
-git clone https://github.com/<voce>/sparkvault.git
+git clone https://github.com/wallacefcarmo/sparkvault.git
 cd sparkvault/sync
 npm ci
 npm test
 ```
 
-O teste gera notas a partir de metadados fictícios (`exemplo/`), sem org. Se terminar com `11 casos ok`, o ambiente está pronto.
+O teste gera notas a partir de metadados fictícios (`exemplo/`), sem org. Se terminar com `28 casos ok`, o ambiente está pronto.
 
 ## 3. Entrar na org
 
@@ -104,7 +104,7 @@ Isso cria a tarefa **Sparkvault Sync** no Agendador de Tarefas, com o `frequenci
 Rode de novo depois de mudar o config. Para remover:
 
 ```bash
-pwsh -File agendar.ps1 -Remover
+powershell -NoProfile -ExecutionPolicy Bypass -File agendar.ps1 -Remover
 ```
 
 ### macOS e Linux

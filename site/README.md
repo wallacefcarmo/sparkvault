@@ -17,6 +17,8 @@ Copie esta pasta para um repositório **seu e privado** e aponte `site.dir` do `
 | `componentes/Rodape.tsx` | Rodapé |
 | `componentes/Classificador.tsx` | Páginas das pastas de ideias e projetos: filtros por status, veredito e análise, agrupamento e busca. A escolha fica na URL |
 | `componentes/Paineis.tsx` | Cartões e seções que abrem e fecham nas notas de saúde, uso e changelog; filtro em tabelas longas |
+| `componentes/Acoes.tsx` | Aba **Ações ao vivo**: botões de Health Check (Security Health Check + saúde Sparkvault) e usuários inativos via MCP |
 | `componentes/status.ts` | Cores das pílulas de status |
+| `api/` | Cliente MCP (`mcp-client.mjs`), servidor MCP somente-leitura (`sparkvault-mcp.mjs`) e micro-backend HTTP (`server.mjs` em `127.0.0.1:8081`) |
 | `Dockerfile`, `entrypoint.sh`, `nginx*.conf` | Build e runtime. Sem as variáveis de login, responde 503 |
 | `.env.example` | Variáveis do container |

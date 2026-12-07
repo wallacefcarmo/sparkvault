@@ -1,7 +1,8 @@
 # Registra (ou atualiza) a rotina agendada do Sparkvault no Agendador de Tarefas do Windows,
 # lendo frequencia/horario/diaSemana do config.yml. Rodar de novo apos mudar o config.
-# Uso: pwsh -File sync/agendar.ps1          (registra/atualiza)
-#      pwsh -File sync/agendar.ps1 -Remover (remove a tarefa)
+# Uso: powershell -NoProfile -ExecutionPolicy Bypass -File sync/agendar.ps1          (registra/atualiza)
+#      powershell -NoProfile -ExecutionPolicy Bypass -File sync/agendar.ps1 -Remover (remove a tarefa)
+# Compativel com Windows PowerShell 5.1 e PowerShell 7+ (pwsh).
 param([switch]$Remover)
 
 $ErrorActionPreference = 'Stop'
@@ -17,9 +18,13 @@ if ($Remover) {
 
 # Leitura simples das chaves de topo do config.yml
 $cfg = @{}
-$arq = if ($env:SPARKVAULT_CONFIG) { Join-Path $Root $env:SPARKVAULT_CONFIG } else { Join-Path $Root 'config.yml' }
-foreach ($l in Get-Content $arq) {
-  if ($l -match '^\s*([A-Za-z]\w*)\s*:\s*"?([^"#]*?)"?\s*(#.*)?$') { $cfg[$Matches[1]] = $Matches[2].Trim() }
+$arq = if ($env:SPARKVAULT_CONFIG) {
+  if ([System.IO.Path]::IsPathRooted($env:SPARKVAULT_CONFIG)) { $env:SPARKVAULT_CONFIG } else { Join-Path $Root $env:SPARKVAULT_CONFIG }
+} else {
+  Join-Path $Root 'config.yml'
+}
+foreach ($l in Get-Content -Encoding UTF8 $arq) {
+  if ($l -match '^([A-Za-z]\w*)\s*:\s*"?([^"#]*?)"?\s*(#.*)?$') { $cfg[$Matches[1]] = $Matches[2].Trim() }
 }
 $freq = if ($cfg.frequencia) { $cfg.frequencia } else { 'diaria' }
 $hora = [datetime]::ParseExact($(if ($cfg.horario) { $cfg.horario } else { '06:30' }), 'HH:mm', $null)

@@ -1,0 +1,10 @@
+# Arquivos locais que nunca devem entrar no contexto Docker
+.env
+.env.*
+.git
+.gitignore
+.quartz-cache
+public
+node_modules
+Thumbs.db
+.DS_Store

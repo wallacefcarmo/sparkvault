@@ -46,10 +46,4 @@ const Titulo: QuartzComponent = ({ fileData, displayClass }: QuartzComponentProp
   return titulo ? <h1 class={classe}>{titulo}</h1> : null
 }
 
-Titulo.css = `
-.article-title {
-  margin: 2rem 0 0 0;
-}
-`
-
 export default (() => Titulo) satisfies QuartzComponentConstructor

@@ -3,8 +3,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { semDadoPessoal } from './pessoal.mjs';
+import { createStdioMcpClient, extractToolJson } from '../site/api/mcp-client.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -34,12 +37,20 @@ fs.writeFileSync(
   ].join('\n'),
 );
 
-const rodar = (script, ...args) => {
-  const r = spawnSync(process.execPath, [path.join(HERE, script), ...args], {
+const rodarRaw = (script, ...args) =>
+  spawnSync(process.execPath, [path.join(HERE, script), ...args], {
     cwd: HERE,
     encoding: 'utf8',
     env: { ...process.env, SPARKVAULT_CONFIG: '.teste/config.yml' },
   });
+const rodarComConfig = (cfgRel, script, ...args) =>
+  spawnSync(process.execPath, [path.join(HERE, script), ...args], {
+    cwd: HERE,
+    encoding: 'utf8',
+    env: { ...process.env, SPARKVAULT_CONFIG: cfgRel },
+  });
+const rodar = (script, ...args) => {
+  const r = rodarRaw(script, ...args);
   if (r.status !== 0) throw new Error(`${script} falhou (exit ${r.status}):\n${r.stdout}\n${r.stderr}`);
   return r.stdout;
 };
@@ -105,6 +116,434 @@ caso('site nao leva Templates nem _Agente', () => {
 });
 caso('push recusado fora de um repo Git proprio', () => {
   assert.throws(() => rodar('site.mjs', '--push'), /nao e um repositorio Git proprio/);
+});
+
+// ---- pessoal.mjs: mascaramento de dados pessoais sem falsos positivos
+caso('pessoal.mjs mascara e-mail, telefones e Salesforce ID', () => {
+  assert.equal(semDadoPessoal('Email ana.exemplo@dominio.test atualizado'), 'Email ‹e-mail› atualizado');
+  assert.equal(semDadoPessoal('Tel +55 11 99999-9999 e (11) 99999-9999'), 'Tel ‹telefone› e ‹telefone›');
+  assert.equal(semDadoPessoal('Fixo (11) 3333-4444 e 11 99999-9999'), 'Fixo ‹telefone› e ‹telefone›');
+  assert.equal(semDadoPessoal('DDI 5511999999999 e +5511999999999'), 'DDI ‹telefone› e ‹telefone›');
+  assert.equal(semDadoPessoal('Phone: 11999998888'), 'Phone: ‹telefone›');
+  assert.equal(semDadoPessoal('Changed mobile from 11988887777 to 11999998888'), 'Changed mobile from ‹telefone› to ‹telefone›');
+  assert.equal(semDadoPessoal('UserID: 0055g000000AbCdEAA e 0055g000000AbCd'), 'UserID: ‹id› e ‹id›');
+});
+caso('pessoal.mjs preserva timestamps, codigos numericos e versoes', () => {
+  const txt = 'Timestamp 1700000000 e 1733333333000, codigo 123456789012, data 202612041430, versao v62.0 (62.0)';
+  assert.equal(semDadoPessoal(txt), txt);
+});
+
+// ---- site.mjs: travas contra segredos, e-mail pessoal, notas restritas e ID de usuario
+const comNotaTemp = (rel, conteudo, fn) => {
+  const f = path.join(T, rel);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, conteudo);
+  try {
+    fn();
+  } finally {
+    fs.rmSync(f, { force: true });
+  }
+};
+caso('site aborta com exit code 2 quando nota contem padrao de segredo', () => {
+  comNotaTemp('cofre/Ideias/SegredoToken.md', '---\ntipo: ideia\n---\nToken ghp_abcdefghijklmnopqrstuvwxyz0123456789\n', () => {
+    const r = rodarRaw('site.mjs');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /possivel segredo/i);
+  });
+  comNotaTemp('cofre/Ideias/SegredoApiKey.md', '---\ntipo: ideia\n---\napi_key: AbCdEf1234567890\n', () => {
+    const r = rodarRaw('site.mjs');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /possivel segredo/i);
+  });
+});
+caso('site aborta com exit code 2 com e-mail pessoal e aceita caixa funcional', () => {
+  comNotaTemp('cofre/Ideias/EmailPessoal.md', '---\ntipo: ideia\n---\nContato: nome.sobrenome@exemplo.com\n', () => {
+    const r = rodarRaw('site.mjs');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /possivel e-mail pessoal/i);
+  });
+  comNotaTemp('cofre/Ideias/EmailFuncional.md', '---\ntipo: ideia\n---\nSuporte: chamados@exemplo.com\n', () => {
+    const r = rodarRaw('site.mjs');
+    assert.equal(r.status, 0);
+  });
+});
+caso('site ignora arquivos (restrito).md e mascara IDs de usuario (005...)', () => {
+  const fRest = path.join(T, 'cofre/Ideias/Interno (restrito).md');
+  const fId = path.join(T, 'cofre/Ideias/NotaComId.md');
+  fs.writeFileSync(fRest, '---\ntipo: ideia\n---\nConteudo restrito\n');
+  fs.writeFileSync(fId, '---\ntipo: ideia\n---\nAtribuido ao usuario (UserID: 005000000000001AAA)\n');
+  try {
+    rodar('site.mjs');
+    assert.ok(!existe('site/content/Ideias/Interno (restrito).md'), 'nota restrita nao deve ir para o site');
+    const copiada = ler('site/content/Ideias/NotaComId.md');
+    assert.match(copiada, /005…/);
+    assert.doesNotMatch(copiada, /005000000000001AAA/);
+  } finally {
+    fs.rmSync(fRest, { force: true });
+    fs.rmSync(fId, { force: true });
+  }
+});
+
+// ---- generate.mjs + saude-notas.mjs com fixtures ficticias de uso.json e saude.json
+fs.writeFileSync(
+  path.join(T, 'estado', 'uso.json'),
+  JSON.stringify(
+    {
+      org: 'ExemploProd',
+      geradoEm: '2026-01-15',
+      objetos: {
+        Account: { total: 500, alterados30: 120, criados90: 450, criados30: 150, ultima: '2026-01-14', nivel: 'Bastante usado' },
+        Opportunity: { total: 4200, alterados30: 900, criados90: 3200, criados30: 1100, ultima: '2026-01-15', nivel: 'Muito usado' },
+        Invoice__c: { total: 200, alterados30: 40, criados90: 50, criados30: 20, ultima: '2026-01-10', nivel: 'Pouco usado' },
+      },
+      usuarios: [
+        { nome: 'Pessoa Exemplo', perfil: 'Standard User', papel: 'Comercial', ultimoLogin: '2026-01-15', logins30: 22, criados30: 140, objetos: ['Opportunity', 'Account'], integracao: false, nivel: 'Ativo' },
+        { nome: 'Integracao Exemplo', perfil: 'API Only', papel: '', ultimoLogin: '2026-01-15', logins30: 30, criados30: 1200, objetos: ['Invoice__c'], integracao: true, nivel: 'Muito ativo' },
+      ],
+      foraDaContaDeUsuario: [],
+    },
+    null,
+    2,
+  ),
+);
+fs.writeFileSync(
+  path.join(T, 'estado', 'saude.json'),
+  JSON.stringify(
+    {
+      org: 'ExemploProd',
+      geradoEm: '2026-01-15',
+      geradoEmAutomacao: '2026-01-15',
+      objetos: {
+        Account: {
+          existe: true,
+          total: 500,
+          campos: { Segmento__c: { tipo: 'picklist', preenchidos: 0, criado: '2024-01-10' } },
+          naoMedidos: [],
+          erros: {},
+          limites: { CustomFields: { max: 500, usado: 260 } },
+        },
+        Opportunity: {
+          existe: true,
+          total: 4200,
+          campos: { Desconto__c: { tipo: 'percent', preenchidos: 10, criado: '2024-02-01' } },
+          naoMedidos: [],
+          erros: {},
+          limites: { CustomFields: { max: 500, usado: 460 }, RollupSummary: { max: 25, usado: 20 } },
+        },
+        Invoice__c: {
+          existe: true,
+          total: 200,
+          campos: { Valor__c: { tipo: 'currency', preenchidos: 200, criado: '2024-03-01' } },
+          naoMedidos: [],
+          erros: {},
+          limites: { CustomFields: { max: 500, usado: 20 } },
+        },
+      },
+      limites: {
+        DataStorageMB: { rotulo: 'Armazenamento de dados (MB)', max: 10000, usado: 4500 },
+        DailyApiRequests: { rotulo: 'Chamadas de API por dia', max: 100000, usado: 12000 },
+      },
+      automacao: {
+        flows: [{ nome: 'Oportunidade_Desconto_Alto', tipo: 'AutoLaunchedFlow', ativo: true, gatilho: 'RecordAfterSave', objeto: 'Opportunity', alterado: '2026-01-10', versoes: 12 }],
+        workflowRules: {},
+        triggers: [{ nome: 'InvoiceTrigger', objeto: 'Invoice__c', ativo: true, api: 60, cobertas: 10, descobertas: 0 }],
+        rotulos: { opportunity: 'Opportunity' },
+      },
+      codigo: {
+        coberturaOrg: 88,
+        coberturaAtualizada: '2026-01-14',
+        coberturaRegistros: 2,
+        classes: [{ nome: 'InvoiceService', api: 60, ativa: true, tamanho: 400, cobertas: 20, descobertas: 2 }],
+      },
+      erros: { jobs: [], agendados: [] },
+      acesso: {
+        ativos: 10,
+        semPerfil: 0,
+        licencas: [{ nome: 'Salesforce', total: 20, usadas: 10 }],
+        licencasPs: [],
+        porLicenca: { Salesforce: { ativos: 10, semLogin: 1 } },
+        perfis: [{ nome: 'System Administrator', licenca: 'Salesforce', customizado: false, ativos: 2 }],
+        permsets: [{ api: 'Financeiro', rotulo: 'Financeiro', sessao: false, ativos: 3, viaGrupo: 0 }],
+        poderes: {
+          ModifyAllData: { ativos: 2, origens: [{ origem: 'System Administrator', tipo: 'perfil', pacote: null, ativos: 2 }] },
+        },
+        modificarTudo: [{ origem: 'Financeiro', tipo: 'permission set', pacote: null, objetos: 1, ativos: 3 }],
+      },
+    },
+    null,
+    2,
+  ),
+);
+
+rodar('generate.mjs');
+caso('generate com uso.json gera Org/Uso da Org.md e linha de uso no objeto', () => {
+  assert.ok(existe('vault/Org/Uso da Org.md'), 'falta Org/Uso da Org.md');
+  const usoMd = ler('vault/Org/Uso da Org.md');
+  assert.match(usoMd, /# Uso da Org/);
+  assert.match(usoMd, /Opportunity/);
+  assert.match(usoMd, /Pessoa Exemplo/);
+  assert.match(usoMd, /Integracao Exemplo/);
+  assert.match(ler('vault/Org/Objetos/Opportunity (org).md'), /\*\*Uso em produção:\*\*/);
+});
+caso('generate com saude.json gera Org/Saúde da Org.md, secao no objeto e Org/Acesso (restrito).md', () => {
+  assert.ok(existe('vault/Org/Saúde da Org.md'), 'falta Org/Saúde da Org.md');
+  const saudeMd = ler('vault/Org/Saúde da Org.md');
+  assert.match(saudeMd, /# Saúde da Org/);
+  assert.match(saudeMd, /## Limites da org/);
+  assert.match(saudeMd, /## Campos sem dado/);
+  assert.match(saudeMd, /## Automação/);
+  assert.match(saudeMd, /## Código/);
+  assert.match(saudeMd, /## Acesso/);
+  assert.match(saudeMd, /\[\[Org\/Acesso \(restrito\)\|Acesso \(restrito\)\]\]/);
+  assert.match(ler('vault/Org/Objetos/Opportunity (org).md'), /## Saúde dos campos/);
+  assert.ok(existe('vault/Org/Acesso (restrito).md'), 'falta Org/Acesso (restrito).md');
+  assert.match(ler('vault/Org/Acesso (restrito).md'), /Modify All Data/);
+});
+
+rodar('publish.mjs');
+rodar('site.mjs');
+caso('site.mjs publica Uso e Saúde mas NAO copia Acesso (restrito).md para site/content/', () => {
+  assert.ok(existe('cofre/Org/Uso da Org.md'));
+  assert.ok(existe('cofre/Org/Saúde da Org.md'));
+  assert.ok(existe('cofre/Org/Acesso (restrito).md'));
+  assert.ok(existe('site/content/Org/Uso da Org.md'));
+  assert.ok(existe('site/content/Org/Saúde da Org.md'));
+  assert.ok(!existe('site/content/Org/Acesso (restrito).md'), 'Acesso (restrito).md nunca deve ir para site/content/');
+});
+
+// ---- travas adicionais de seguranca e UX
+caso('site aborta com exit code 2 em arquivo .MD maiusculo com segredo ou e-mail pessoal', () => {
+  comNotaTemp('cofre/Ideias/MAIUSCULO.MD', '---\ntipo: ideia\n---\nChave **api_key**: `AbCdEf1234567890`\n', () => {
+    const r = rodarRaw('site.mjs');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /possivel segredo/i);
+  });
+  comNotaTemp('cofre/Ideias/PAT.MD', '---\ntipo: ideia\n---\nToken github_pat_11ABCDEFGH0123456789_abcd\n', () => {
+    const r = rodarRaw('site.mjs');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /possivel segredo/i);
+  });
+  comNotaTemp('cofre/Ideias/EMAIL.MD', '---\ntipo: ideia\n---\nContato: pessoa.teste@exemplo.com\n', () => {
+    const r = rodarRaw('site.mjs');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /possivel e-mail pessoal/i);
+  });
+});
+
+caso('site ignora (restrito) em qualquer extensao ou subpasta', () => {
+  const fPdf = path.join(T, 'cofre/Ideias/Acesso (restrito).pdf');
+  const fDir = path.join(T, 'cofre/Ideias/Privado (restrito)');
+  const fSub = path.join(fDir, 'nota.md');
+  fs.mkdirSync(fDir, { recursive: true });
+  fs.writeFileSync(fPdf, '%PDF-1.4\n');
+  fs.writeFileSync(fSub, '---\ntipo: ideia\n---\nSegredo interno\n');
+  try {
+    rodar('site.mjs');
+    assert.ok(!existe('site/content/Ideias/Acesso (restrito).pdf'));
+    assert.ok(!existe('site/content/Ideias/Privado (restrito)/nota.md'));
+  } finally {
+    fs.rmSync(fPdf, { force: true });
+    fs.rmSync(fDir, { recursive: true, force: true });
+  }
+});
+
+caso('notasCofre respeita ignorar() e bloqueia path traversal (../)', () => {
+  const fRest = path.join(T, 'cofre/Acesso (restrito).md');
+  fs.writeFileSync(fRest, '# Restrito na raiz\n');
+  fs.writeFileSync(
+    path.join(T, 'config-trav.yml'),
+    [
+      'org: Exemplo',
+      'salesforceProject: exemplo/salesforce',
+      'vault: .teste/vault',
+      'estado: .teste/estado',
+      'cofreDestino: .teste/cofre',
+      'site:',
+      '  dir: .teste/site-trav',
+      '  pastasCofre: [Ideias, "../vault"]',
+      '  notasCofre: ["../config.yml", "Acesso (restrito).md", "Início.md"]',
+      '',
+    ].join('\n'),
+  );
+  try {
+    const r = rodarComConfig('.teste/config-trav.yml', 'site.mjs');
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(existe('site-trav/content/Início.md'));
+    assert.ok(!existe('site-trav/content/Acesso (restrito).md'));
+    assert.ok(!existe('site-trav/config.yml'));
+    assert.ok(!existe('site-trav/content/config.yml'));
+  } finally {
+    fs.rmSync(fRest, { force: true });
+  }
+});
+
+caso('HTML malicioso em metadado e escapado na nota gerada', () => {
+  const sfXss = path.join(T, 'sf-xss');
+  fs.cpSync(path.join(ROOT, 'exemplo', 'salesforce'), sfXss, { recursive: true });
+  const campo = path.join(sfXss, 'force-app', 'main', 'default', 'objects', 'Opportunity', 'fields', 'Desconto__c.field-meta.xml');
+  const xml = fs.readFileSync(campo, 'utf8').replace('</CustomField>', '  <description>&lt;script&gt;alert(1)&lt;/script&gt;</description>\n</CustomField>');
+  fs.writeFileSync(campo, xml);
+  fs.writeFileSync(
+    path.join(T, 'config-xss.yml'),
+    [
+      'org: Exemplo',
+      'salesforceProject: .teste/sf-xss',
+      'vault: .teste/vault-xss',
+      'estado: .teste/estado-xss',
+      'gitCommit: false',
+      'ignorarGerenciados: true',
+      'mermaidMaxNos: 120',
+      'picklistMaxValores: 20',
+      '',
+    ].join('\n'),
+  );
+  const r = rodarComConfig('.teste/config-xss.yml', 'generate.mjs');
+  assert.equal(r.status, 0, r.stderr);
+  const nota = ler('vault-xss/Org/Objetos/Opportunity (org).md');
+  assert.match(nota, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(nota, /<script>/i);
+});
+
+caso('index.md inclui link para Saude da org quando presente e usa Guia do cofre', () => {
+  const idx = ler('site/content/index.md');
+  assert.match(idx, /\[\[Início\|Guia do cofre\]\]/);
+  assert.doesNotMatch(idx, /\[\[Início\]\]/);
+  assert.match(idx, /\[\[Org\/Saúde da Org\|Saúde da org\]\]/);
+  assert.match(idx, /\[\[Org\/Uso da Org\|Uso da org\]\]/);
+  assert.match(idx, /\[\[Acoes\|Ações ao vivo\]\]/);
+  assert.ok(existe('site/content/Acoes.md'));
+});
+
+// ---------- testes do servidor MCP e micro-backend HTTP de acoes ao vivo ----------
+const casoAsync = async (nome, fn) => {
+  await fn();
+  ok++;
+  console.log(`ok - ${nome}`);
+};
+
+const portaLivre = () =>
+  new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+    s.on('error', reject);
+  });
+
+const subirApi = async (envExtra) => {
+  const port = await portaLivre();
+  const proc = spawn(process.execPath, [path.join(ROOT, 'site', 'api', 'server.mjs')], {
+    cwd: path.join(ROOT, 'site', 'api'),
+    env: { ...process.env, API_HOST: '127.0.0.1', API_PORT: String(port), SF_ORG: '', MCP_URL: '', SPARKVAULT_API_DEMO: '0', ...envExtra },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 40; i++) {
+    try {
+      const r = await fetch(`${base}/api/status`);
+      if (r.ok) return { base, parar: () => proc.kill() };
+    } catch {}
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  proc.kill();
+  throw new Error('Micro-backend site/api/server.mjs nao respondeu a tempo.');
+};
+
+await casoAsync('cliente MCP conecta em sparkvault-mcp.mjs (JSON-RPC 2.0 stdio) e executa tools', async () => {
+  const client = await createStdioMcpClient({
+    command: process.execPath,
+    args: [path.join(ROOT, 'site', 'api', 'sparkvault-mcp.mjs')],
+    env: { SPARKVAULT_API_DEMO: '1', SF_ORG: 'ExemploDemo' },
+  });
+  try {
+    const lista = await client.listTools();
+    const nomes = (lista.tools ?? []).map((t) => t.name);
+    assert.ok(nomes.includes('healthcheck'));
+    assert.ok(nomes.includes('inactive_users'));
+    const hc = extractToolJson(await client.callTool('healthcheck', {}));
+    assert.equal(hc.org, 'ExemploDemo');
+    assert.equal(typeof hc.securityHealthCheck.score, 'number');
+    assert.ok(hc.securityHealthCheck.riscos.length > 0);
+    const inat = extractToolJson(await client.callTool('inactive_users', { dias: 60, incluirNuncaLogaram: false }));
+    assert.ok(inat.usuarios.every((u) => !u.nuncaEntrou && u.diasSemLogin >= 60));
+  } finally {
+    client.close();
+  }
+});
+
+await casoAsync('API de acoes falha fechada (503) quando sem configuracao', async () => {
+  const api = await subirApi({});
+  try {
+    const st = await (await fetch(`${api.base}/api/status`)).json();
+    assert.equal(st.habilitado, false);
+    const r = await fetch(`${api.base}/api/acoes/healthcheck`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      body: '{}',
+    });
+    assert.equal(r.status, 503);
+  } finally {
+    api.parar();
+  }
+});
+
+await casoAsync('API de acoes bloqueia CSRF (403) e valida dias (400)', async () => {
+  const api = await subirApi({ SPARKVAULT_API_DEMO: '1', SF_ORG: 'ExemploDemo' });
+  try {
+    const semHeader = await fetch(`${api.base}/api/acoes/healthcheck`, { method: 'POST', body: '{}' });
+    assert.equal(semHeader.status, 403);
+    const diasInvalido = await fetch(`${api.base}/api/acoes/usuarios-inativos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      body: JSON.stringify({ dias: '30 OR 1=1' }),
+    });
+    assert.equal(diasInvalido.status, 400);
+    const diasZero = await fetch(`${api.base}/api/acoes/usuarios-inativos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      body: JSON.stringify({ dias: 0 }),
+    });
+    assert.equal(diasZero.status, 400);
+  } finally {
+    api.parar();
+  }
+});
+
+await casoAsync('API de acoes executa healthcheck e usuarios inativos via MCP', async () => {
+  const api = await subirApi({ SPARKVAULT_API_DEMO: '1', SF_ORG: 'ExemploDemo' });
+  try {
+    const st = await (await fetch(`${api.base}/api/status`)).json();
+    assert.equal(st.habilitado, true);
+    assert.equal(st.modo, 'demo');
+
+    const hcRes = await fetch(`${api.base}/api/acoes/healthcheck`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(hcRes.status, 200);
+    const hc = await hcRes.json();
+    assert.equal(hc.securityHealthCheck.score, 82);
+    assert.ok(hc.sparkvault.limites.length > 0);
+    assert.equal(hc.sparkvault.codigo.coberturaOrg, 84);
+
+    const uRes = await fetch(`${api.base}/api/acoes/usuarios-inativos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      body: JSON.stringify({ dias: 30, incluirNuncaLogaram: true }),
+    });
+    assert.equal(uRes.status, 200);
+    const u = await uRes.json();
+    assert.equal(u.parametros.dias, 30);
+    assert.ok(u.total >= 3);
+    assert.ok(u.nuncaEntraram >= 1);
+    assert.ok(u.porPerfil.length > 0);
+    assert.ok(u.porLicenca.length > 0);
+  } finally {
+    api.parar();
+  }
 });
 
 console.log(`\n${ok} casos ok`);

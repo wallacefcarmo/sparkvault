@@ -12,7 +12,7 @@
     <div class="marca">Sparkvault</div>
     <h1>{{ if eq .StatusCode 403 }}Acesso não liberado{{ else }}Algo deu errado{{ end }}</h1>
     <p>{{ if eq .StatusCode 403 }}A sua conta não tem acesso ao Sparkvault. Fale com a equipe de Salesforce.{{ else }}Não foi possível concluir o login. Tente entrar de novo.{{ end }}</p>
-    <div class="aviso erro">Erro {{.StatusCode}}</div>
+    <div class="aviso erro" role="alert">Erro {{.StatusCode}}</div>
     <form method="GET" action="{{.ProxyPrefix}}/sign_in">
       <input type="hidden" name="rd" value="{{ if .Redirect }}{{.Redirect}}{{ else }}/{{ end }}">
       <button type="submit" class="btn">{{template "sparkvault-logo-ms"}}Entrar de novo</button>

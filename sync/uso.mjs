@@ -4,10 +4,9 @@
 // Tudo pelo sf CLI: nenhum token passa por aqui e nada de credencial e gravado.
 import fs from 'node:fs';
 import path from 'node:path';
-import { exec } from 'node:child_process';
-import { promisify } from 'node:util';
 
 import { cfg, STATE, SF_PROJECT } from './config.mjs';
+import { sfJson } from './exec.mjs';
 const ORG = cfg.uso?.org ?? cfg.org;
 const SRC = path.join(SF_PROJECT, 'force-app', 'main', 'default', 'objects');
 const API = 'v62.0';
@@ -15,22 +14,8 @@ const DIA = 864e5;
 
 // ---------- conexao ----------
 // Tudo pelo sf CLI (ele renova a sessao). Nenhum token passa por aqui.
-const sh = promisify(exec);
-const sf = async (args) => {
-  try {
-    const { stdout } = await sh(`sf ${args}`, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    return JSON.parse(stdout);
-  } catch (e) {
-    let msg = e.message;
-    try {
-      const j = JSON.parse(e.stdout);
-      msg = j.message ?? j[0]?.message ?? msg;
-    } catch {}
-    throw new Error(String(msg).split(/\r?\n/)[0]);
-  }
-};
-const get = (rel) => sf(`api request rest "/services/data/${API}${rel}" -o ${ORG}`);
-const soql = async (q) => (await sf(`data query -o ${ORG} --json -q "${q}"`)).result;
+const get = (rel) => sfJson(['api', 'request', 'rest', `/services/data/${API}${rel}`, '-o', ORG]);
+const soql = async (q) => (await sfJson(['data', 'query', '-o', ORG, '--json', '-q', q])).result;
 
 // Varias consultas ao mesmo tempo, sem estourar a org
 const emLotes = async (itens, n, fn) => {
@@ -43,7 +28,7 @@ const emLotes = async (itens, n, fn) => {
 // Mesma lista das notas (metadados de cfg.org). Custom Metadata e Platform Event nao tem "uso" por registro.
 const gerenciado = (n) => /^[A-Za-z0-9]+__[A-Za-z0-9_]+__[a-z]+$/.test(n);
 const objetos = (fs.existsSync(SRC) ? fs.readdirSync(SRC) : []).filter(
-  (o) => !/__(mdt|e)$/.test(o) && !(cfg.ignorarGerenciados && gerenciado(o)),
+  (o) => /^\w+$/.test(o) && !/__(mdt|e)$/.test(o) && !(cfg.ignorarGerenciados && gerenciado(o)),
 );
 
 // Sem metadados (retrieve no meio ou falhou): nao sobrescreve a ultima medicao boa

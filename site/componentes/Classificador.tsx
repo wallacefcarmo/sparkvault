@@ -27,10 +27,16 @@ const texto = (v: unknown): string =>
 
 // Ordem dos valores: a do mapa de cores (fluxo da ideia), depois alfabetica; vazio por ultimo
 const ORDEM = Object.keys(TOM)
+const norm = (s: string) =>
+  s
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
 const ordenar = (a: string, b: string) => {
   if (!a || !b) return a ? -1 : b ? 1 : 0
-  const ia = ORDEM.indexOf(a.toLowerCase())
-  const ib = ORDEM.indexOf(b.toLowerCase())
+  const ia = ORDEM.indexOf(norm(a))
+  const ib = ORDEM.indexOf(norm(b))
   if (ia >= 0 || ib >= 0) return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib)
   return a.localeCompare(b, "pt-BR")
 }
@@ -64,7 +70,7 @@ const SCRIPT = `
         const v = x.d[f.chave] ?? ""
         if (!v || f.valores.length < 2) continue
         const s = document.createElement("span")
-        s.className = "situacao s-" + (f.tons[v] ?? "fechado")
+        s.className = "situacao s-" + (Object.hasOwn(f.tons, v) ? f.tons[v] : "fechado")
         s.dataset.f = f.chave
         s.title = f.rotulo
         s.textContent = v
@@ -137,7 +143,7 @@ const SCRIPT = `
           cab.className = "cl-grupo"
           cab.innerHTML = '<span class="situacao"></span><span class="cl-grupo-qtd"></span>'
           const pil = cab.querySelector(".situacao")
-          pil.className = "situacao s-" + (g.tons[v] ?? "fechado")
+          pil.className = "situacao s-" + (Object.hasOwn(g.tons, v) ? g.tons[v] : "fechado")
           pil.textContent = v || g.vazio
           cab.querySelector(".cl-grupo-qtd").textContent = fmt(trs.length)
           lista.appendChild(cab)
@@ -168,6 +174,7 @@ const SCRIPT = `
       for (const m of marcados.values()) m.clear()
       busca.value = ""
       aplicar()
+      busca.focus()
     })
     aplicar()
   }
@@ -228,14 +235,14 @@ const Classificador: QuartzComponent = ({ fileData, allFiles }: QuartzComponentP
       aria-label={`Filtrar ${NOMES[tipo]}`}
     >
       {facetasVisiveis.map((c) => (
-        <div class="cl-faceta">
-          <span class="cl-rotulo">{c.rotulo}</span>
+        <div class="cl-faceta" role="group" aria-labelledby={`cl-rotulo-${c.chave}`}>
+          <span class="cl-rotulo" id={`cl-rotulo-${c.chave}`}>{c.rotulo}</span>
           <div class="cl-chips">
             {c.valores.map((v) => {
               const n = lista.filter((d) => d[c.chave] === v).length
               return (
                 <button type="button" class="cl-chip" data-f={c.chave} data-v={v} aria-pressed="false">
-                  <span class={`situacao s-${v ? c.tons[v] : "fechado"}`}>{v || c.vazio}</span>
+                  <span class={`situacao s-${v && Object.hasOwn(c.tons, v) ? c.tons[v] : "fechado"}`}>{v || c.vazio}</span>
                   <b>{n}</b>
                 </button>
               )
@@ -259,7 +266,7 @@ const Classificador: QuartzComponent = ({ fileData, allFiles }: QuartzComponentP
         <button type="button" class="cl-limpar" hidden>
           Limpar filtros
         </button>
-        <span class="tabela-conta">
+        <span class="tabela-conta" aria-live="polite">
           {lista.length} {NOMES[tipo]}
         </span>
       </div>

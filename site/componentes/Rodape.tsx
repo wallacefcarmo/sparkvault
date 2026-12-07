@@ -2,11 +2,11 @@
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "../types"
 import { pathToRoot } from "../../util/path"
 
-const Rodape: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
+const Rodape: QuartzComponent = ({ cfg, fileData }: QuartzComponentProps) => {
   const raiz = pathToRoot(fileData.slug!)
   return (
     <footer class="rodape">
-      <span>Sparkvault · ideias + org Salesforce</span>
+      <span>{cfg.pageTitle || "Sparkvault"} · ideias + org Salesforce</span>
       <a href={`${raiz}/Org/Changelog`}>Últimas mudanças</a>
     </footer>
   )

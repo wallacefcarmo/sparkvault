@@ -57,19 +57,23 @@ const Destaques: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps
   })).filter((c) => c.itens.length)
   const ganho = texto(fm.ganho)
 
-  const link = (nome: string) => {
-    const f = allFiles.find((a) => nomeArquivo(a) === nome)
+  const link = (nome: string, chave: string) => {
+    const f =
+      allFiles.find((a) => nomeArquivo(a) === nome) ??
+      (chave === "objetos" ? allFiles.find((a) => nomeArquivo(a) === `${nome} (org)`) : undefined)
     return f?.slug ? (
       <a class="internal chip" href={resolveRelative(fileData.slug!, f.slug as FullSlug)}>
         {nome}
       </a>
     ) : (
-      <span class="chip sem-nota">{nome}</span>
+      <span class="chip sem-nota" title="Sem nota no cofre">
+        {nome}
+      </span>
     )
   }
 
   return (
-    <section class="destaques-painel">
+    <section class="destaques-painel" aria-label="Resumo do registro">
       {preenchidos.length > 0 && (
         <dl class="destaques">
           {preenchidos.map((c) => {
@@ -91,7 +95,7 @@ const Destaques: QuartzComponent = ({ fileData, allFiles }: QuartzComponentProps
       {listas.map((c) => (
         <div class="ligacoes">
           <span class="ligacoes-rotulo">{c.rotulo}</span>
-          <div class="chips">{c.itens.map(link)}</div>
+          <div class="chips">{c.itens.map((item) => link(item, c.chave))}</div>
         </div>
       ))}
     </section>

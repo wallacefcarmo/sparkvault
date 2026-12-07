@@ -20,7 +20,7 @@ Gera:
 
 Leva uns 10 minutos (centenas de contagens). Por isso, o sync dispara a medição em segundo plano a cada `saude.dias` e usa a última medição pronta. Manual: `npm run saude`. Para só alguns objetos: `node saude.mjs --objetos=Account,Invoice__c`. Sem os campos (~40 s): `node saude.mjs --sem-campos`.
 
-Gera `Org/Saude da Org.md` e uma seção "Saúde dos campos" em cada objeto:
+Gera `Org/Saúde da Org.md` e uma seção "Saúde dos campos" em cada objeto:
 
 | Tema | O que mede |
 |---|---|

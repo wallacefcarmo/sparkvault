@@ -20,6 +20,9 @@ const SCRIPT = `
 (() => {
   const LONGA = 15
   const TOM = ${JSON.stringify(TOM)}
+  const norm = (s) => String(s ?? "").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  const tomDeNome = (s) => { const k = norm(s); return Object.hasOwn(TOM, k) ? TOM[k] : "" }
+  const dec = (s) => { try { return decodeURIComponent(s) } catch { return s } }
   const tomDe = (el) =>
     el.querySelector(".s-erro") ? "erro" : el.querySelector(".s-espera") ? "espera" : el.querySelector(".s-resolvido") ? "resolvido" : ""
   const numDo = (t) => { const m = /\\((\\d[\\d.]*)\\)\\s*$/.exec(t); return m ? Number(m[1].replace(/\\./g, "")) : null }
@@ -67,24 +70,40 @@ const SCRIPT = `
 
     const barra = document.createElement("div")
     barra.className = "tabela-barra"
-    barra.innerHTML =
-      '<input type="search" placeholder="Filtrar ' + fmt(linhas.length) + ' linhas" aria-label="Filtrar tabela">' +
-      (opcoes.length
-        ? '<label>Agrupar <select><option value="-1">sem agrupar</option>' +
-          opcoes.map((c) => '<option value="' + c + '">por ' + (cab[c] || "coluna " + (c + 1)) + "</option>").join("") +
-          "</select></label>"
-        : "") +
-      '<span class="tabela-conta"></span>'
+    const busca = document.createElement("input")
+    busca.type = "search"
+    busca.placeholder = "Filtrar " + fmt(linhas.length) + " linhas"
+    busca.setAttribute("aria-label", "Filtrar tabela")
+    barra.appendChild(busca)
+    let sel = null
+    if (opcoes.length) {
+      const lab = document.createElement("label")
+      lab.textContent = "Agrupar "
+      sel = document.createElement("select")
+      const opt0 = document.createElement("option")
+      opt0.value = "-1"
+      opt0.textContent = "sem agrupar"
+      sel.appendChild(opt0)
+      for (const c of opcoes) {
+        const opt = document.createElement("option")
+        opt.value = String(c)
+        opt.textContent = "por " + (cab[c] || "coluna " + (c + 1))
+        sel.appendChild(opt)
+      }
+      lab.appendChild(sel)
+      barra.appendChild(lab)
+    }
+    const conta = document.createElement("span")
+    conta.className = "tabela-conta"
+    conta.setAttribute("aria-live", "polite")
+    barra.appendChild(conta)
     box.before(barra)
-    const busca = barra.querySelector("input")
-    const sel = barra.querySelector("select")
-    const conta = barra.querySelector(".tabela-conta")
     if (sel) sel.value = String(grupoCol)
 
     const montar = () => {
       const q = busca.value.trim().toLowerCase()
       const visivel = (tr) => !q || tr.textContent.toLowerCase().includes(q)
-      corpo.querySelectorAll("tr.grupo").forEach((g) => g.remove())
+      corpo.querySelectorAll("tr.grupo, tr.tabela-vazia").forEach((g) => g.remove())
       let mostradas = 0
       if (grupoCol < 0) {
         for (const tr of linhas) { const v = visivel(tr); tr.hidden = !v; if (v) mostradas++; corpo.appendChild(tr) }
@@ -104,22 +123,55 @@ const SCRIPT = `
           g.className = "grupo" + (aberto ? " aberto" : "")
           const td = document.createElement("td")
           td.colSpan = ncol
-          td.innerHTML =
-            '<button type="button" aria-expanded="' + aberto + '"><span class="seta" aria-hidden="true"></span>' +
-            '<span class="grupo-nome"></span><span class="grupo-qtd">' + fmt(vis.length) + "</span>" +
-            '<span class="grupo-tom"></span></button>'
-          td.querySelector(".grupo-nome").innerHTML = trs[0].cells[grupoCol]?.innerHTML || "(vazio)"
+          const btn = document.createElement("button")
+          btn.type = "button"
+          btn.setAttribute("aria-expanded", String(aberto))
+          const seta = document.createElement("span")
+          seta.className = "seta"
+          seta.setAttribute("aria-hidden", "true")
+          const nomeEl = document.createElement("span")
+          nomeEl.className = "grupo-nome"
+          const celula = trs[0].cells[grupoCol]
+          const pilulaEl = celula?.querySelector(".situacao")
+          if (pilulaEl) {
+            const p = document.createElement("span")
+            const classeTom = (pilulaEl.className.match(/\\bs-\\w+\\b/) ?? [""])[0]
+            p.className = "situacao" + (classeTom ? " " + classeTom : "")
+            p.textContent = pilulaEl.textContent.trim()
+            nomeEl.appendChild(p)
+          } else {
+            nomeEl.textContent = texto(celula) || "(vazio)"
+          }
+          const qtdEl = document.createElement("span")
+          qtdEl.className = "grupo-qtd"
+          qtdEl.textContent = fmt(vis.length)
+          const tomEl = document.createElement("span")
+          tomEl.className = "grupo-tom"
           const tom = tomDe({ querySelector: (s) => vis.find((tr) => tr.querySelector(s)) })
-          if (tom) td.querySelector(".grupo-tom").className = "grupo-tom t-" + tom
-          td.querySelector("button").addEventListener("click", (e) => {
-            if (e.target.closest("a")) return
+          if (tom) {
+            tomEl.className = "grupo-tom t-" + tom
+            const descTom = tom === "erro" ? "Contém itens críticos" : tom === "espera" ? "Contém alertas" : ""
+            if (descTom) { tomEl.title = descTom; tomEl.setAttribute("aria-label", descTom) }
+          }
+          btn.append(seta, nomeEl, qtdEl, tomEl)
+          btn.addEventListener("click", () => {
             abertos.has(k) ? abertos.delete(k) : abertos.add(k)
             montar()
           })
+          td.appendChild(btn)
           g.appendChild(td)
           corpo.appendChild(g)
           for (const tr of trs) { tr.hidden = !aberto || !visivel(tr); corpo.appendChild(tr) }
         }
+      }
+      if (!mostradas) {
+        const vazio = document.createElement("tr")
+        vazio.className = "tabela-vazia"
+        const td = document.createElement("td")
+        td.colSpan = ncol
+        td.textContent = "Nenhum resultado para esse filtro."
+        vazio.appendChild(td)
+        corpo.appendChild(vazio)
       }
       conta.textContent = q ? fmt(mostradas) + " de " + fmt(linhas.length) : fmt(linhas.length) + " linhas"
     }
@@ -208,7 +260,7 @@ const SCRIPT = `
         const h = d.querySelector("summary > h3")
         const pil = d.querySelector(".situacao")
         const nome = semNum(h.textContent)
-        return { nome, n: numDo(h.textContent) ?? 0, tom: TOM[nome.trim().toLowerCase()] ?? (pil?.className.match(/s-(\\w+)/) ?? [])[1] ?? "", id: h.id }
+        return { nome, n: numDo(h.textContent) ?? 0, tom: tomDeNome(nome) || (pil?.className.match(/s-(\\w+)/) ?? [])[1] ?? "", id: h.id }
       })
       const total = partes.reduce((a, x) => a + x.n, 0)
       if (total) return { num: fmt(total), rotulo: "no total", tom: "", partes: partes.sort((a, b) => b.n - a.n) }
@@ -319,14 +371,14 @@ const SCRIPT = `
       // Pagina inicial: os cartoes novos substituem a faixa de KPIs gerada pelo site.mjs
       art.querySelectorAll(":scope > .kpis").forEach((k) => k.remove())
     }
-    if (location.hash) abrirAte(document.getElementById(decodeURIComponent(location.hash.slice(1))))
+    if (location.hash) abrirAte(document.getElementById(dec(location.hash.slice(1))))
   }
 
   // Link do sumario (ou #ancora) para dentro de secao fechada: abre antes de rolar
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href*="#"]')
     if (!a) return
-    const id = decodeURIComponent(a.hash.slice(1))
+    const id = dec(a.hash.slice(1))
     const alvo = id && document.getElementById(id)
     if (alvo && alvo.closest(".center article")) abrirAte(alvo)
   }, true)
@@ -345,16 +397,20 @@ const MAPA_AMPLIADO = `
   if (window.__mapaAmpliado) return
   window.__mapaAmpliado = true
   let aberto = null
+  let focoAnterior = null
 
   const fechar = () => {
     if (!aberto) return
     aberto.remove()
     aberto = null
     document.documentElement.classList.remove("mapa-aberto")
+    if (focoAnterior && typeof focoAnterior.focus === "function") focoAnterior.focus()
+    focoAnterior = null
   }
 
   const abrir = (svgOriginal) => {
     fechar()
+    focoAnterior = document.activeElement
     const vb = svgOriginal.viewBox?.baseVal
     const w = vb?.width || svgOriginal.getBoundingClientRect().width
     const h = vb?.height || svgOriginal.getBoundingClientRect().height
@@ -433,6 +489,14 @@ const MAPA_AMPLIADO = `
       else if (acao === "menos") zoom(1 / 1.25)
       else if (acao === "largura" || acao === "inteiro") ajustar(acao)
       else if (acao === "fechar") fechar()
+    })
+    fundo.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return
+      const botoes = [...fundo.querySelectorAll("button")]
+      if (!botoes.length) return
+      const primeiro = botoes[0], ultimo = botoes[botoes.length - 1]
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus() }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus() }
     })
     ajustar("auto")
     fundo.querySelector('[data-acao="fechar"]').focus()

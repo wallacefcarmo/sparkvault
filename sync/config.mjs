@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { gitNoDir } from './exec.mjs';
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..');
@@ -19,6 +20,14 @@ if (!cfg.org) {
   console.error(`${arquivo}: "org" (alias do sf CLI) e obrigatorio.`);
   process.exit(1);
 }
+const ORG_VALIDA = /^[A-Za-z0-9][A-Za-z0-9._@+-]{0,127}$/;
+for (const [chave, val] of [['org', cfg.org], ['uso.org', cfg.uso?.org], ['saude.org', cfg.saude?.org]]) {
+  if (val != null && !ORG_VALIDA.test(String(val))) {
+    console.error(`${arquivo}: "${chave}" invalido ("${val}"). Use apenas alias ou username do sf CLI.`);
+    process.exit(1);
+  }
+}
+cfg.manifest = cfg.manifest ?? 'salesforce/manifest/package.xml';
 cfg.cofreDestino = cfg.cofreDestino ? caminho(cfg.cofreDestino) : '';
 
 export const STATE = caminho(cfg.estado ?? 'sync/.state');
@@ -26,9 +35,9 @@ export const VAULT = caminho(cfg.vault ?? 'vault');
 export const SF_PROJECT = caminho(cfg.salesforceProject ?? 'salesforce');
 
 // Repositorio Git proprio da pasta (toplevel == pasta)? Notas da org e conteudo do site nunca vao para o repo da ferramenta.
-export const repoProprio = (dir, git) => {
+export const repoProprio = (dir, git = gitNoDir(dir)) => {
   try {
-    const topo = git('rev-parse --show-toplevel');
+    const topo = git(['rev-parse', '--show-toplevel']);
     return path.resolve(topo).toLowerCase() === path.resolve(dir).toLowerCase();
   } catch {
     return false;

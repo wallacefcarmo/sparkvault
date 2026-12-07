@@ -7,25 +7,32 @@ import { pathToRoot } from "../../util/path"
 import SearchCtor from "../Search"
 import DarkmodeCtor from "../Darkmode"
 
-type Aba = { rotulo: string; destino: string; ativa: (slug: string) => boolean }
+type Aba = { rotulo: string; destino: string; ativa: (slug: string) => boolean; opcional?: boolean }
 
 const ABAS: Aba[] = [
   { rotulo: "Início", destino: "", ativa: (s) => s === "index" },
-  { rotulo: "Ideias", destino: "Ideias/", ativa: (s) => s.startsWith("Ideias/") },
-  { rotulo: "Projetos", destino: "Projetos/", ativa: (s) => s.startsWith("Projetos/") },
-  { rotulo: "Sistemas", destino: "Sistemas/", ativa: (s) => s.startsWith("Sistemas/") },
+  { rotulo: "Ideias", destino: "Ideias/", ativa: (s) => s.startsWith("Ideias/"), opcional: true },
+  { rotulo: "Projetos", destino: "Projetos/", ativa: (s) => s.startsWith("Projetos/"), opcional: true },
+  { rotulo: "Sistemas", destino: "Sistemas/", ativa: (s) => s.startsWith("Sistemas/"), opcional: true },
   {
     rotulo: "Integrações",
     destino: "Mapa-de-Integrações",
     ativa: (s) => s === "Mapa-de-Integrações",
+    opcional: true,
   },
   {
     rotulo: "Org Salesforce",
     destino: "Org/_Org",
-    ativa: (s) => s.startsWith("Org/") && s !== "Org/Changelog" && s !== "Org/Uso-da-Org",
+    ativa: (s) =>
+      s.startsWith("Org/") &&
+      s !== "Org/Changelog" &&
+      s !== "Org/Uso-da-Org" &&
+      s !== "Org/Saúde-da-Org",
   },
-  { rotulo: "Uso", destino: "Org/Uso-da-Org", ativa: (s) => s === "Org/Uso-da-Org" },
-  { rotulo: "Mudanças", destino: "Org/Changelog", ativa: (s) => s === "Org/Changelog" },
+  { rotulo: "Saúde", destino: "Org/Saúde-da-Org", ativa: (s) => s === "Org/Saúde-da-Org", opcional: true },
+  { rotulo: "Uso", destino: "Org/Uso-da-Org", ativa: (s) => s === "Org/Uso-da-Org", opcional: true },
+  { rotulo: "Mudanças", destino: "Org/Changelog", ativa: (s) => s === "Org/Changelog", opcional: true },
+  { rotulo: "Ações", destino: "Acoes", ativa: (s) => s === "Acoes", opcional: true },
 ]
 
 // O Explorer do Quartz chama scrollIntoView na nota ativa, o que rola tambem a janela e esconde o
@@ -91,6 +98,7 @@ const USUARIO = `
       if (!el) return
       el.textContent = quem.trim().charAt(0).toUpperCase()
       el.title = quem
+      el.setAttribute("aria-label", "Conectado como " + quem)
       el.hidden = false
     }
     mostrar()
@@ -106,14 +114,25 @@ export default (() => {
   const Topo: QuartzComponent = (props: QuartzComponentProps) => {
     const slug = props.fileData.slug ?? "index"
     const raiz = pathToRoot(props.fileData.slug!)
+    const titulo = props.cfg.pageTitle || "Sparkvault"
     const href = (destino: string) => (destino ? `${raiz}/${destino}` : `${raiz}/`)
+    const slugs = new Set(props.allFiles.map((f) => f.slug ?? ""))
+    const existe = (destino: string) =>
+      !destino ||
+      (destino.endsWith("/")
+        ? [...slugs].some((s) => s.startsWith(destino))
+        : slugs.has(destino))
+    const abas = ABAS.filter((a) => !a.opcional || existe(a.destino))
 
     return (
       <div class="sparkvault-topo">
+        <a class="pular-conteudo" href="#quartz-body">
+          Pular para o conteúdo
+        </a>
         <header class="topo">
-          <a class="marca" href={href("")}>
+          <a class="marca" href={href("")} aria-label={`${titulo} — Início`}>
             <Marca />
-            <span>Sparkvault</span>
+            <span>{titulo}</span>
           </a>
           <div class="topo-busca">
             <Search {...props} />
@@ -121,7 +140,7 @@ export default (() => {
           <div class="topo-acoes">
             <Darkmode {...props} />
             <span class="topo-usuario" hidden></span>
-            <a class="topo-sair" href={SAIR} data-router-ignore title="Sair do Sparkvault" aria-label="Sair">
+            <a class="topo-sair" href={SAIR} data-router-ignore title={`Sair do ${titulo}`} aria-label="Sair">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 16l4-4-4-4M20 12H10" />
               </svg>
@@ -129,7 +148,7 @@ export default (() => {
           </div>
         </header>
         <nav class="abas" aria-label="Seções">
-          {ABAS.map((a) => (
+          {abas.map((a) => (
             <a href={href(a.destino)} aria-current={a.ativa(slug) ? "page" : undefined}>
               {a.rotulo}
             </a>

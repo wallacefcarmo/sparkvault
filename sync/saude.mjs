@@ -5,32 +5,73 @@
 // Uso: node saude.mjs [--objetos=Account,Invoice__c]
 import fs from 'node:fs';
 import path from 'node:path';
-import { exec } from 'node:child_process';
-import { promisify } from 'node:util';
 
 import { cfg, STATE, SF_PROJECT } from './config.mjs';
+import { sfJson } from './exec.mjs';
 const ORG = cfg.saude?.org ?? cfg.uso?.org ?? cfg.org;
 const SRC = path.join(SF_PROJECT, 'force-app', 'main', 'default', 'objects');
 const API = 'v62.0';
 
-// ---------- conexao (sf CLI renova a sessao; nenhum token passa por aqui) ----------
-// Cada consulta abre um `sf`: e lento (centenas de contagens), por isso o sync roda este script em segundo plano, 1x por semana.
-const sh = promisify(exec);
-const sf = async (args) => {
+// ---------- lock proprio: evita duas medicoes de saude em paralelo ----------
+fs.mkdirSync(STATE, { recursive: true });
+const LOCK = path.join(STATE, 'saude.lock');
+const LOCK_TTL = 2 * 3600e3;
+const pidVivo = (pid) => {
+  if (!pid || pid <= 0) return false;
   try {
-    const { stdout } = await sh(`sf ${args}`, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    return JSON.parse(stdout);
+    process.kill(pid, 0);
+    return true;
   } catch (e) {
-    let msg = e.message;
-    try {
-      const j = JSON.parse(e.stdout);
-      msg = j.message ?? j[0]?.message ?? msg;
-    } catch {}
-    throw new Error(String(msg).split(/\r?\n/)[0]);
+    return e.code === 'EPERM';
   }
 };
-const get = (rel) => sf(`api request rest "/services/data/${API}${rel}" -o ${ORG}`);
-const soql = async (q, tooling = false) => (await sf(`data query -o ${ORG} --json ${tooling ? '--use-tooling-api ' : ''}-q "${q}"`)).result;
+const meuLock = `pid ${process.pid} desde ${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}`;
+const adquirirLock = () => {
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    try {
+      fs.writeFileSync(LOCK, meuLock, { flag: 'wx' });
+      return true;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      let idade = 0;
+      let dono = '';
+      try {
+        idade = Date.now() - fs.statSync(LOCK).mtimeMs;
+        dono = fs.readFileSync(LOCK, 'utf8').trim();
+      } catch (se) {
+        if (se.code === 'ENOENT') continue;
+        throw se;
+      }
+      const pid = Number(dono.match(/^pid (\d+)\b/)?.[1] ?? 0);
+      if (pidVivo(pid) || (idade < LOCK_TTL && !pid)) {
+        console.log(`Saude: medicao ja em andamento (${dono || 'sem info'}). Ignorando.`);
+        return false;
+      }
+      fs.rmSync(LOCK, { force: true });
+    }
+  }
+  console.log('Saude: medicao ja em andamento (corrida no lock). Ignorando.');
+  return false;
+};
+if (!adquirirLock()) process.exit(0);
+const liberarLock = () => {
+  try {
+    if (fs.existsSync(LOCK) && fs.readFileSync(LOCK, 'utf8') === meuLock) fs.rmSync(LOCK, { force: true });
+  } catch {}
+};
+const gravarAtomico = (dest, dados) => {
+  const tmp = `${dest}.tmp.${process.pid}`;
+  fs.writeFileSync(tmp, dados);
+  fs.renameSync(tmp, dest);
+};
+
+try {
+
+// ---------- conexao (sf CLI renova a sessao; nenhum token passa por aqui) ----------
+// Cada consulta abre um `sf`: e lento (centenas de contagens), por isso o sync roda este script em segundo plano, 1x por semana.
+const get = (rel) => sfJson(['api', 'request', 'rest', `/services/data/${API}${rel}`, '-o', ORG]);
+const soql = async (q, tooling = false) =>
+  (await sfJson(['data', 'query', '-o', ORG, '--json', ...(tooling ? ['--use-tooling-api'] : []), '-q', q])).result;
 const emLotes = async (itens, n, fn) => {
   const out = [];
   for (let i = 0; i < itens.length; i += n) out.push(...(await Promise.all(itens.slice(i, i + n).map(fn))));
@@ -398,7 +439,7 @@ const anterior = (filtro || semCampos) && fs.existsSync(arq) ? JSON.parse(fs.rea
 const objetosFinal = { ...(anterior?.objetos ?? {}), ...resultado };
 // Nada medido (sessao caiu, org fora do ar): mantem a ultima medicao boa
 if (!Object.values(objetosFinal).some((v) => v.existe)) throw new Error('Nenhum objeto medido: saude.json mantido.');
-fs.writeFileSync(
+gravarAtomico(
   arq,
   JSON.stringify(
     {
@@ -421,7 +462,7 @@ const hist = fs.existsSync(histArq) ? JSON.parse(fs.readFileSync(histArq, 'utf8'
 if (Object.keys(limites).length) {
   const semHoje = hist.filter((h) => h.data !== hoje);
   semHoje.push({ data: hoje, limites: Object.fromEntries(Object.entries(limites).map(([k, v]) => [k, v.usado])) });
-  fs.writeFileSync(histArq, JSON.stringify(semHoje.slice(-26), null, 1));
+  gravarAtomico(histArq, JSON.stringify(semHoje.slice(-26), null, 1));
 }
 
 const vals = Object.values(resultado);
@@ -431,3 +472,6 @@ console.log(
     `${vals.filter((v) => v.erro).length} objetos com erro, ${Object.keys(limites).length} limites, ${automacao.flows.length} flows, ` +
     `${automacao.triggers.length} triggers, ${codigo.classes.length} classes, ${erros.jobs.length} jobs com falha, ${acesso.permsets.length} permission sets ·${Math.round((Date.now() - inicio) / 1000)}s`,
 );
+} finally {
+  liberarLock();
+}

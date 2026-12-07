@@ -11,13 +11,13 @@
     "publicar": "node publish.mjs",
     "sync": "node sync.mjs --origem=manual",
     "sync:sem-commit": "node retrieve.mjs && node generate.mjs",
-    "agendar": "pwsh -NoProfile -File agendar.ps1",
+    "agendar": "powershell -NoProfile -ExecutionPolicy Bypass -File agendar.ps1",
     "site": "node site.mjs",
     "site:push": "node site.mjs --push",
     "test": "node teste.mjs"
   },
   "dependencies": {
-    "fast-xml-parser": "^4.5.0",
+    "fast-xml-parser": "^5.12.1",
     "yaml": "^2.6.1"
   }
 }

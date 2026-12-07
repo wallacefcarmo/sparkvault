@@ -23,17 +23,22 @@ ENV SITE_HOST=${SITE_HOST}
 RUN npx quartz build
 
 # 2) Binario do oauth2-proxy
-FROM quay.io/oauth2-proxy/oauth2-proxy:v7.7.1 AS oauth2
+FROM quay.io/oauth2-proxy/oauth2-proxy:v7.15.6 AS oauth2
 
 # 3) Runtime
 FROM nginx:1.27-alpine
+# Node leve para o micro-backend MCP (/api/*). Defina --build-arg INSTALL_SF_CLI=true para incluir o sf CLI no container.
+ARG INSTALL_SF_CLI=false
+RUN apk add --no-cache nodejs \
+    && if [ "$INSTALL_SF_CLI" = "true" ]; then apk add --no-cache npm && npm install -g @salesforce/cli --no-audit --no-fund; fi
 COPY --from=oauth2 /bin/oauth2-proxy /usr/local/bin/oauth2-proxy
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx-sem-login.conf /etc/nginx/sem-login.conf
 COPY entrypoint.sh /entrypoint.sh
+COPY api /opt/sparkvault-api
 # Telas de login e de erro do oauth2-proxy no visual do site
 COPY login /etc/oauth2-proxy/templates
 COPY --from=build /quartz/public /usr/share/nginx/html
-RUN chmod +x /entrypoint.sh
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 EXPOSE 4180
 ENTRYPOINT ["/entrypoint.sh"]

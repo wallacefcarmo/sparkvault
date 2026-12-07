@@ -31,7 +31,22 @@ const parser = new XMLParser({ ignoreAttributes: true, parseTagValue: false, tri
 const arr = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const readXml = (f) => parser.parse(fs.readFileSync(f, 'utf8'));
 const ls = (d) => (fs.existsSync(d) ? fs.readdirSync(d) : []);
-const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+const esc = (s) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ')
+    .trim();
+const code = (s) => String(s ?? '').replace(/`/g, "'").replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+const mermaidLabel = (s) => String(s ?? '').replace(/```/g, "'''").replace(/\r?\n/g, ' ').replace(/"/g, "'").trim();
+const fence = (s) => {
+  const txt = String(s ?? '');
+  const maxRun = Math.max(2, ...[...txt.matchAll(/`+/g)].map((m) => m[0].length));
+  const delim = '`'.repeat(maxRun + 1);
+  return `${delim}\n${txt}\n${delim}`;
+};
 const yamlStr = (s) => JSON.stringify(String(s ?? ''));
 
 // ---------- pastas e links ----------
@@ -480,7 +495,7 @@ for (const [o, { meta, fields, rts, vrs }] of Object.entries(objects)) {
     : '';
   notes[`${DIRS.obj}/${noteName('obj', o)}.md`] =
     fm +
-    `# ${meta.label ?? o} (\`${o}\`)\n\n` +
+    `# ${esc(meta.label ?? o)} (\`${o}\`)\n\n` +
     `**Categoria:** ${kind}` + (meta.sharingModel ? ` · **Sharing:** ${meta.sharingModel}` : '') + '\n\n' +
     linhaUso +
     (meta.description ? `> ${esc(meta.description)}\n\n` : '') +
@@ -504,7 +519,7 @@ function flowMermaid(fl) {
       if (!name) continue;
       const label = t === 'start' ? 'Inicio' : `${t.replace(/s$/, '')}: ${el.label ?? el.name}`;
       const [a, b] = shape[t] ?? ['[', ']'];
-      nodes.set(name, `${nodeId(name)}${a}"${String(label).replace(/"/g, "'")}"${b}`);
+      nodes.set(name, `${nodeId(name)}${a}"${mermaidLabel(label)}"${b}`);
       const walk = (obj, edgeLabel) => {
         if (!obj || typeof obj !== 'object') return;
         for (const [k, v] of Object.entries(obj)) {
@@ -529,7 +544,7 @@ function flowMermaid(fl) {
   const lines = ['```mermaid', 'flowchart TD', ...[...nodes.values()].map((n) => '  ' + n)];
   for (const [a, b, l] of edges) {
     if (!nodes.has(b)) continue;
-    lines.push(`  ${nodeId(a)} -->${l ? `|"${String(l).replace(/"/g, "'")}"|` : ''} ${nodeId(b)}`);
+    lines.push(`  ${nodeId(a)} -->${l ? `|"${mermaidLabel(l)}"|` : ''} ${nodeId(b)}`);
   }
   lines.push('```');
   return lines.join('\n') + '\n';
@@ -552,7 +567,7 @@ for (const [name, fl] of Object.entries(flows)) {
   const diagram = flowMermaid(fl);
   notes[`${DIRS.flow}/${name}.md`] =
     fm +
-    `# ${fl.label ?? name}\n\n` +
+    `# ${esc(fl.label ?? name)}\n\n` +
     `**Tipo:** ${fl.processType ?? '-'} · **Status:** ${fl.status ?? '-'} · **API:** ${fl.apiVersion ?? '-'}` +
     (trigger ? ` · **Gatilho:** ${trigger}` : '') + (start.object ? ` · **Objeto:** ${objects[start.object] ? link('obj', start.object) : start.object}` : '') + '\n\n' +
     (fl.description ? `> ${esc(fl.description)}\n\n` : '') +
@@ -612,7 +627,7 @@ for (const [name, i] of Object.entries(lwcInfo)) {
   const fm = frontmatter({ tipo: 'lwc', api_name: name, exposto: i.exposed, targets: i.targets, objetos: i.objs, tags: ['org/lwc'] });
   notes[`${DIRS.lwc}/${name}.md`] =
     fm +
-    `# ${i.label || name}\n\n**Exposto:** ${i.exposed ? 'sim' : 'nao'}` + (i.targets.length ? ` · **Targets:** ${i.targets.join(', ')}` : '') + '\n\n' +
+    `# ${esc(i.label || name)}\n\n**Exposto:** ${i.exposed ? 'sim' : 'nao'}` + (i.targets.length ? ` · **Targets:** ${i.targets.join(', ')}` : '') + '\n\n' +
     (i.description ? `> ${esc(i.description)}\n\n` : '') +
     `## Apex chamado\n\n${listOrNone(i.apex.map((a) => (classes[a.split('.')[0]] ? `${link('apex', a.split('.')[0])} \`${a.split('.')[1]}\`` : `\`${a}\``)))}\n\n` +
     `## Objetos usados\n\n${listOrNone(i.objs.map((o) => (objects[o] ? link('obj', o) : `\`${o}\``)))}\n\n` +
@@ -633,7 +648,7 @@ for (const [name, p] of Object.entries(perms)) {
   const fm = frontmatter({ tipo: 'permission_set', api_name: name, label: p.label ?? name, objetos: objPerms.map((o) => o.object), tags: ['org/permset'] });
   notes[`${DIRS.perm}/${name}.md`] =
     fm +
-    `# ${p.label ?? name}\n\n` + (p.description ? `> ${esc(p.description)}\n\n` : '') +
+    `# ${esc(p.label ?? name)}\n\n` + (p.description ? `> ${esc(p.description)}\n\n` : '') +
     `## Objetos (${objPerms.length})\n\n` + (rows.length ? `| Objeto | R | C | E | D | View All | Modify All |\n|---|---|---|---|---|---|---|\n${rows.join('\n')}\n\n` : '_Nenhum._\n\n') +
     `## Classes Apex (${cls.length})\n\n${listOrNone(cls.map((c) => (classes[c] ? link('apex', c) : `\`${c}\``)))}\n\n` +
     `## Permissoes de sistema (${userPerms.length})\n\n${listOrNone(userPerms.map((u) => `\`${u}\``))}\n\n` +
@@ -651,7 +666,7 @@ for (const [kind, src, info, tipo] of [['page', vfPages, vfPageInfo, 'visualforc
     const fm = frontmatter({ tipo, api_name: name, label: meta.label ?? meta.masterLabel ?? name, objeto: i.obj, apex: i.apex, tags: [`org/${kind === 'page' ? 'vfpage' : 'vfcomponent'}`] });
     notes[`${DIRS[kind]}/${name}.md`] =
       fm +
-      `# ${meta.label ?? meta.masterLabel ?? name}${kind === 'vfc' ? ' (componente)' : ''}\n\n` +
+      `# ${esc(meta.label ?? meta.masterLabel ?? name)}${kind === 'vfc' ? ' (componente)' : ''}\n\n` +
       `**API:** ${meta.apiVersion ?? '-'}` + (i.renderAs ? ` · **Render:** ${i.renderAs}` : '') +
       (i.obj ? ` · **Standard controller:** ${objects[i.obj] ? link('obj', i.obj) : `\`${i.obj}\``}` : '') + '\n\n' +
       (meta.description ? `> ${esc(meta.description)}\n\n` : '') +
@@ -667,7 +682,7 @@ for (const [name, fp] of Object.entries(flexis)) {
   const fm = frontmatter({ tipo: 'lightning_page', api_name: name, label: fp.masterLabel ?? name, page_type: fp.type ?? '', objeto: i.obj, lwc: i.lwcUsed, tags: ['org/lightningpage'] });
   notes[`${DIRS.flexi}/${name}.md`] =
     fm +
-    `# ${fp.masterLabel ?? name}\n\n` +
+    `# ${esc(fp.masterLabel ?? name)}\n\n` +
     `**Tipo:** ${fp.type ?? '-'}` + (i.obj ? ` · **Objeto:** ${objects[i.obj] ? link('obj', i.obj) : `\`${i.obj}\``}` : '') +
     (fp.template?.name ? ` · **Template:** \`${fp.template.name}\`` : '') + '\n\n' +
     (fp.description ? `> ${esc(fp.description)}\n\n` : '') +
@@ -685,7 +700,7 @@ for (const [name, c] of Object.entries(cperms)) {
   const fm = frontmatter({ tipo: 'custom_permission', api_name: name, label: c.label ?? name, tags: ['org/custompermission'] });
   notes[`${DIRS.cperm}/${name}.md`] =
     fm +
-    `# ${c.label ?? name}\n\n` +
+    `# ${esc(c.label ?? name)}\n\n` +
     (c.description ? `> ${esc(c.description)}\n\n` : '') +
     `**Licenciada:** ${c.isLicensed === 'true' ? 'sim' : 'nao'}\n\n` +
     refSection('cperm', name);
@@ -703,7 +718,7 @@ for (const [name, q] of Object.entries(qas)) {
   ].filter(Boolean);
   notes[`${DIRS.qa}/${name}.md`] =
     fm +
-    `# ${q.label ?? name}\n\n` +
+    `# ${esc(q.label ?? name)}\n\n` +
     `**Tipo:** ${q.type ?? '-'}` +
     ` · **Objeto:** ${i.objPai ? objLink(i.objPai) : 'global'}` +
     (i.alvo && i.alvo !== i.objPai ? ` · **Cria/edita:** ${objLink(i.alvo)}` : '') +
@@ -711,7 +726,7 @@ for (const [name, q] of Object.entries(qas)) {
     (q.description ? `> ${esc(q.description)}\n\n` : '') +
     (executa.length ? `## Executa\n\n${listOrNone(executa)}\n\n` : '') +
     (i.campos.length ? `## Campos no formulário (${i.campos.length})\n\n${i.campos.map((c) => `\`${c.campo}\`${c.modo === 'Required' ? ' (obrigatório)' : c.modo === 'Readonly' ? ' (só leitura)' : ''}`).join(', ')}\n\n` : '') +
-    (i.fixos.length ? `## Valores preenchidos pela ação\n\n${listOrNone(i.fixos.map((f) => `\`${f.campo}\` = \`${esc(f.valor)}\``))}\n\n` : '') +
+    (i.fixos.length ? `## Valores preenchidos pela ação\n\n${listOrNone(i.fixos.map((f) => `\`${f.campo}\` = \`${code(f.valor)}\``))}\n\n` : '') +
     refSection('qa', name);
 }
 
@@ -734,8 +749,8 @@ const quem = (tipo, nome) =>
   })[tipo] ?? `${tipo}${nome ? ` \`${nome}\`` : ''}`;
 const criterios = (ec) => {
   if (!ec) return '';
-  if (ec.formula) return '```\n' + ec.formula + '\n```';
-  const itens = arr(ec.criteriaItems).map((c, n) => `${n + 1}. \`${c.field}\` ${c.operation} \`${esc(c.value ?? c.valueField ?? '')}\``);
+  if (ec.formula) return fence(ec.formula);
+  const itens = arr(ec.criteriaItems).map((c, n) => `${n + 1}. \`${c.field}\` ${c.operation} \`${code(c.value ?? c.valueField ?? '')}\``);
   return itens.join('\n') + (ec.booleanFilter ? `\n\nLógica: \`${ec.booleanFilter}\`` : '');
 };
 const acoesAp = (bloco) => arr(bloco?.action).map((a) => `\`${a.name}\` (${a.type})`);
@@ -755,7 +770,7 @@ for (const [name, a] of Object.entries(aps)) {
     .join('\n\n');
   notes[`${DIRS.ap}/${name}.md`] =
     fm +
-    `# ${a.label ?? name}\n\n` +
+    `# ${esc(a.label ?? name)}\n\n` +
     `**Objeto:** ${objLink(obj)} · **Ativo:** ${a.active === 'true' ? 'sim' : 'não'} · **Ordem:** ${a.processOrder ?? '-'} · **Passos:** ${passos.length}` +
     ` · **Recolher:** ${a.allowRecall === 'true' ? 'sim' : 'não'} · **Bloqueia na aprovação:** ${a.finalApprovalRecordLock === 'true' ? 'sim' : 'não'}\n\n` +
     (a.description ? `> ${esc(a.description)}\n\n` : '') +
@@ -769,7 +784,7 @@ for (const [name, a] of Object.entries(aps)) {
             const aprov = arr(p.assignedApprover?.approver).map((x) => quem(x.type, x.name ?? (x.type === 'userHierarchyField' ? hier : '')));
             const mult = p.assignedApprover?.whenMultipleApprovers;
             return (
-              `### ${n + 1}. ${p.label ?? p.name}\n\n` +
+              `### ${n + 1}. ${esc(p.label ?? p.name)}\n\n` +
               `**Aprovador:** ${aprov.length ? [...new Set(aprov)].join(', ') : quem('userHierarchyField', hier)}` +
               (mult ? ` · **Vários aprovadores:** ${mult === 'Unanimous' ? 'todos' : 'o primeiro que responder'}` : '') +
               (p.allowDelegate === 'true' ? ' · pode delegar' : '') +
@@ -899,6 +914,13 @@ const prevOrg = fs.existsSync(orgFile) ? fs.readFileSync(orgFile, 'utf8').trim()
 const trocouOrg = Boolean(prev && prevOrg && prevOrg !== cfg.org);
 const curr = Object.fromEntries(Object.entries(notes).map(([k, v]) => [k, hash(v)]));
 
+const MARCA = 'gerado_por: sparkvault';
+if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) {
+  const idx = path.join(OUT, '_Org.md');
+  if (!fs.existsSync(idx) || !fs.readFileSync(idx, 'utf8').includes(MARCA)) {
+    throw new Error(`${OUT} existe e nao foi criada pelo Sparkvault. Geracao abortada para nao apagar notas.`);
+  }
+}
 fs.rmSync(OUT, { recursive: true, force: true });
 for (const [rel, content] of Object.entries(notes)) {
   const f = path.join(OUT, rel);

@@ -4,10 +4,10 @@
 // Uso: node site.mjs [--push]
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
 import YAML from 'yaml';
 
 import { ROOT, cfg, repoProprio } from './config.mjs';
+import { gitNoDir } from './exec.mjs';
 const S = cfg.site ?? {};
 if (!cfg.cofreDestino || !S.dir) {
   console.log('Site: cofreDestino ou site.dir vazio no config.yml, nada a fazer.');
@@ -16,17 +16,24 @@ if (!cfg.cofreDestino || !S.dir) {
 const COFRE = cfg.cofreDestino;
 const SITE = path.resolve(ROOT, S.dir);
 const OUT = path.join(SITE, 'content');
-// "(restrito)" no nome: nota so do cofre (ex.: Org/Acesso (restrito).md, mapa de permissoes fortes)
-const ignorar = (rel) => /(^|[\\/])_Modelo de ideia\.md$/.test(rel) || /(^|[\\/])\./.test(rel) || /\(restrito\)\.md$/i.test(rel);
+// "(restrito)" no caminho: nota ou pasta so do cofre (qualquer extensao ou subpasta)
+const ignorar = (rel) => /(^|[\\/])_Modelo de ideia\.md$/i.test(rel) || /(^|[\\/])\./.test(rel) || /\(restrito\)/i.test(rel);
+const dentroDe = (base, alvo) => {
+  const rel = path.relative(base, alvo);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+};
+const ehTexto = (r) => /\.(md|svg|txt|json|ya?ml|csv)$/i.test(r);
 
 // ---------- coleta: rel -> Buffer ----------
 const want = new Map();
 const mtimes = new Map(); // rel -> Date, para achar ideias paradas
 const walk = (abs, rel) => {
   for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+    if (e.isSymbolicLink()) continue;
     const r = path.join(rel, e.name);
     if (ignorar(r)) continue;
-    const f = path.join(abs, e.name);
+    const f = path.resolve(abs, e.name);
+    if (!dentroDe(COFRE, f)) continue;
     if (e.isDirectory()) walk(f, r);
     else if (/\.(md|png|jpe?g|gif|svg|webp|pdf)$/i.test(e.name)) {
       want.set(r, fs.readFileSync(f));
@@ -35,25 +42,41 @@ const walk = (abs, rel) => {
   }
 };
 for (const p of [...(S.pastasCofre ?? []), 'Org']) {
-  const abs = path.join(COFRE, p);
-  if (fs.existsSync(abs)) walk(abs, p);
+  const abs = path.resolve(COFRE, p);
+  const rel = path.relative(COFRE, abs);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || ignorar(rel)) {
+    console.warn(`Site: pasta ignorada ou fora do cofre: ${p}`);
+    continue;
+  }
+  if (fs.existsSync(abs) && !fs.lstatSync(abs).isSymbolicLink() && fs.lstatSync(abs).isDirectory()) walk(abs, rel);
   else console.warn(`Site: pasta nao encontrada no cofre: ${p}`);
 }
 for (const n of S.notasCofre ?? []) {
-  const abs = path.join(COFRE, n);
-  if (fs.existsSync(abs)) want.set(n, fs.readFileSync(abs));
+  const abs = path.resolve(COFRE, n);
+  const rel = path.relative(COFRE, abs);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || ignorar(rel)) {
+    console.warn(`Site: nota ignorada ou fora do cofre: ${n}`);
+    continue;
+  }
+  if (fs.existsSync(abs) && !fs.lstatSync(abs).isSymbolicLink() && fs.lstatSync(abs).isFile()) {
+    want.set(rel, fs.readFileSync(abs));
+    mtimes.set(rel, fs.statSync(abs).mtime);
+  }
 }
 
 // ---------- trava contra segredos ----------
 const SEGREDO = [
-  /\b(api[_-]?key|client[_-]?secret|secret|token|senha|password|pwd)\b\s*[:=]\s*["']?[A-Za-z0-9_\-+/=.]{12,}/i,
-  /\bAKIA[0-9A-Z]{16}\b/,
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /(?:\*\*|\*|`|\b)(api[_-]?key|client[_-]?secret|secret|token|senha|password|pwd)(?:\*\*|\*|`)?\s*[:=]\s*`?["']?[A-Za-z0-9_\-+/=.]{12,}/i,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
   /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}\b/,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+  /\bAIza[0-9A-Za-z_-]{35}\b/,
+  /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b/,
   /\b00D[A-Za-z0-9]{12,15}![A-Za-z0-9._]{20,}/, // sessao Salesforce
 ];
-const suspeitos = [...want].filter(([r, b]) => r.endsWith('.md') && SEGREDO.some((re) => re.test(b.toString('utf8')))).map(([r]) => r);
+const suspeitos = [...want].filter(([r, b]) => ehTexto(r) && SEGREDO.some((re) => re.test(b.toString('utf8')))).map(([r]) => r);
 if (suspeitos.length) {
   console.error(`Site: possivel segredo em ${suspeitos.length} nota(s), publicacao abortada:\n- ${suspeitos.join('\n- ')}`);
   process.exit(2);
@@ -63,14 +86,14 @@ if (suspeitos.length) {
 // Id de usuario (005...) vem do SetupAuditTrail no Changelog ("assigned to user X (UserID: ...)"): no site sai mascarado.
 const ID_USUARIO = /\b005[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?\b/g;
 for (const [r, b] of want) {
-  if (!r.endsWith('.md')) continue;
+  if (!ehTexto(r)) continue;
   const t = b.toString('utf8');
   const limpo = t.replace(ID_USUARIO, '005…');
   if (limpo !== t) want.set(r, Buffer.from(limpo, 'utf8'));
 }
 // E-mail com cara de pessoa (nome.sobrenome@ ou nome_sobrenome@) aborta. Caixa funcional (chamados@, helpdesk@) passa.
-const EMAIL_PESSOAL = /\b[A-Za-z0-9]+[._][A-Za-z0-9._-]*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/;
-const pessoais = [...want].filter(([r, b]) => r.endsWith('.md') && EMAIL_PESSOAL.test(b.toString('utf8'))).map(([r]) => r);
+const EMAIL_PESSOAL = /(?<![A-Za-z0-9._-])[A-Za-z0-9]+(?:[._][A-Za-z0-9-]+)+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/;
+const pessoais = [...want].filter(([r, b]) => ehTexto(r) && EMAIL_PESSOAL.test(b.toString('utf8'))).map(([r]) => r);
 if (pessoais.length) {
   console.error(`Site: possivel e-mail pessoal em ${pessoais.length} nota(s), publicacao abortada:\n- ${pessoais.join('\n- ')}`);
   process.exit(2);
@@ -85,21 +108,34 @@ const fm = (buf) => {
     return {};
   }
 };
-const notas = [...want].filter(([r]) => r.endsWith('.md')).map(([r, b]) => ({ rel: r.replace(/\\/g, '/'), nome: path.basename(r, '.md'), fm: fm(b), mtime: mtimes.get(r) }));
-const lk = (n) => `[[${n.rel.replace(/\.md$/, '')}\\|${n.nome}]]`;
-const cel = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? '')).replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const norm = (s) =>
+  String(s ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+const notas = [...want]
+  .filter(([r]) => /\.md$/i.test(r))
+  .map(([r, b]) => ({ rel: r.replace(/\\/g, '/'), nome: path.basename(r, path.extname(r)), fm: fm(b), mtime: mtimes.get(r) }));
+const lk = (n) => `[[${n.rel.replace(/\.md$/i, '')}\\|${esc(n.nome.replace(/\|/g, '\\|'))}]]`;
+const textoLimpo = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? '')).replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1').replace(/\r?\n/g, ' ');
+const cel = (v) => esc(textoLimpo(v).replace(/\|/g, '\\|'));
 // Pilula de status/veredito (mesmo mapa de site/componentes/status.ts)
 const TOM = {
-  ideia: 'novo', 'protótipo': 'novo',
-  planejado: 'andamento', 'em desenvolvimento': 'andamento', 'em homologação': 'andamento', complementa: 'andamento',
-  'avaliação': 'espera', pausado: 'espera', 'melhoria futura': 'espera', depende: 'espera',
-  'em produção': 'resolvido', 'em uso': 'resolvido', 'concluído': 'resolvido', 'já existe': 'resolvido',
-  conflita: 'erro', descartado: 'fechado', repete: 'fechado',
+  ideia: 'novo', prototipo: 'novo',
+  planejado: 'andamento', 'em desenvolvimento': 'andamento', 'em homologacao': 'andamento', complementa: 'andamento',
+  avaliacao: 'espera', pausado: 'espera', 'melhoria futura': 'espera', depende: 'espera',
+  'em producao': 'resolvido', 'em uso': 'resolvido', concluido: 'resolvido', concluida: 'resolvido', 'ja existe': 'resolvido',
+  conflita: 'erro', descartado: 'fechado', descartada: 'fechado', repete: 'fechado',
 };
-const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const tomDe = (v) => {
+  const k = norm(v);
+  return Object.hasOwn(TOM, k) ? TOM[k] : 'fechado';
+};
 const pilula = (v) => {
-  const t = cel(v);
-  return t ? `<span class="situacao s-${TOM[t.toLowerCase()] ?? 'fechado'}">${esc(t)}</span>` : '';
+  const t = textoLimpo(v).trim();
+  return t ? `<span class="situacao s-${tomDe(t)}">${esc(t.replace(/\|/g, '\\|'))}</span>` : '';
 };
 // cols: [rotulo, chave, 'pilula'?]
 const tabela = (lista, cols) =>
@@ -107,21 +143,23 @@ const tabela = (lista, cols) =>
     ? `| Nota | ${cols.map((c) => c[0]).join(' | ')} |\n|---|${cols.map(() => '---').join('|')}|\n` +
       lista.map((n) => `| ${lk(n)} | ${cols.map((c) => (c[2] === 'pilula' ? pilula(n.fm[c[1]]) : cel(n.fm[c[1]]))).join(' | ')} |`).join('\n') + '\n'
     : '_Nenhuma._\n';
-const fechado = (s) => ['concluído', 'concluida', 'concluída', 'descartado', 'descartada'].includes(String(s ?? '').toLowerCase());
+const fechado = (s) => ['concluido', 'concluida', 'descartado', 'descartada'].includes(norm(s));
 const ideias = notas.filter((n) => n.rel.startsWith('Ideias/') && n.fm.tipo === 'ideia');
 const projetos = notas.filter((n) => n.rel.startsWith('Projetos/'));
 const pendentes = ideias.filter((n) => n.fm.analise !== 'feita');
-const abertas = ideias.filter((n) => !fechado(n.fm.status) && n.fm.status !== 'melhoria futura').sort((a, b) => String(b.fm.criado ?? '').localeCompare(String(a.fm.criado ?? '')));
-const futuras = ideias.filter((n) => n.fm.status === 'melhoria futura');
-const ordemStatus = ['em desenvolvimento', 'em homologação', 'planejado', 'avaliação', 'ideia', 'pausado', 'em produção', 'melhoria futura', 'concluído', 'descartado'];
-const projPorStatus = Object.entries(Object.groupBy(projetos, (n) => n.fm.status ?? 'sem status')).sort(
-  ([a], [b]) => (ordemStatus.indexOf(a) + 99) % 99 - (ordemStatus.indexOf(b) + 99) % 99,
-);
+const abertas = ideias.filter((n) => !fechado(n.fm.status) && norm(n.fm.status) !== 'melhoria futura').sort((a, b) => String(b.fm.criado ?? '').localeCompare(String(a.fm.criado ?? '')));
+const futuras = ideias.filter((n) => norm(n.fm.status) === 'melhoria futura');
+const ordemStatus = ['em desenvolvimento', 'em homologação', 'planejado', 'protótipo', 'avaliação', 'ideia', 'pausado', 'em produção', 'em uso', 'melhoria futura', 'concluído', 'descartado'].map(norm);
+const rankStatus = (s) => {
+  const i = ordemStatus.indexOf(norm(s));
+  return i < 0 ? 99 : i;
+};
+const projPorStatus = Object.entries(Object.groupBy(projetos, (n) => n.fm.status ?? 'sem status')).sort(([a], [b]) => rankStatus(a) - rankStatus(b));
 
 // ---------- ideias x org e mapa de dependencias ----------
 const nomeLink = (v) => String(v ?? '').replace(/^\[\[|\]\]$/g, '').split('|')[0].trim();
 const lista = (v) => (Array.isArray(v) ? v : v ? [v] : []).map(nomeLink).filter(Boolean);
-const lkNome = (pasta, nome) => (want.has(path.join(pasta, `${nome}.md`)) ? `[[${pasta}/${nome}\\|${nome}]]` : nome);
+const lkNome = (pasta, nome) => (want.has(path.join(pasta, `${nome}.md`)) ? `[[${pasta}/${nome}\\|${esc(nome.replace(/\|/g, '\\|'))}]]` : esc(nome.replace(/\|/g, '\\|')));
 const vivas = ideias.filter((n) => !fechado(n.fm.status));
 
 // ideias por objeto: o mesmo objeto em varias ideias e sinal de conflito ou de juntar
@@ -154,9 +192,10 @@ const arestas = new Set();
 for (const n of [...projetos, ...vivas]) for (const d of lista(n.fm.depende_de)) arestas.add(`  ${id(n.nome)} -->|depende de| ${id(d)}`);
 for (const n of abertas) for (const r of lista(n.fm.relacionados)) if (projNomes.has(r)) arestas.add(`  ${id(n.nome)} -.-> ${id(r)}`);
 const classe = (nome) => (projNomes.has(nome) ? 'projeto' : ideiaNomes.has(nome) ? 'ideia' : 'outro');
+const mermaidLabel = (s) => String(s ?? '').replace(/```/g, "'''").replace(/\r?\n/g, ' ').replace(/"/g, '#quot;').trim();
 const mapa = arestas.size
   ? '```mermaid\nflowchart LR\n' +
-    [...ids].map(([nome, i]) => `  ${i}["${nome.replace(/"/g, '#quot;')}"]:::${classe(nome)}`).join('\n') + '\n' +
+    [...ids].map(([nome, i]) => `  ${i}["${mermaidLabel(nome)}"]:::${classe(nome)}`).join('\n') + '\n' +
     [...arestas].join('\n') + '\n' +
     // fundo translucido e sem cor de texto: o texto segue o tema (claro ou escuro)
     '  classDef projeto fill:#0176d326,stroke:#0176d3,stroke-width:2px\n' +
@@ -167,11 +206,11 @@ const mapa = arestas.size
 
 // ultimas entradas do changelog da org (so cabecalho e contagem)
 const chg = want.get(path.join('Org', 'Changelog.md'))?.toString('utf8') ?? '';
-const entradas = [...chg.matchAll(/^## (.+)\r?\n\r?\n(.+)$/gm)].slice(0, 5).map((m) => `- **${m[1]}**: ${m[2]}`);
+const entradas = [...chg.matchAll(/^## (.+)\r?\n\r?\n(.+)$/gm)].slice(0, 5).map((m) => `- **${esc(m[1])}**: ${esc(m[2])}`);
 
 const hoje = new Date().toISOString().slice(0, 16).replace('T', ' ');
-const ativo = (s) => !fechado(s) && !['em produção', 'em uso', 'melhoria futura', 'pausado'].includes(String(s ?? '').toLowerCase());
-const emProducao = projetos.filter((n) => ['em produção', 'em uso'].includes(String(n.fm.status ?? '').toLowerCase()));
+const ativo = (s) => !fechado(s) && !['em producao', 'em uso', 'melhoria futura', 'pausado'].includes(norm(s));
+const emProducao = projetos.filter((n) => ['em producao', 'em uso'].includes(norm(n.fm.status)));
 // cartoes de resumo (HTML cru, o Quartz renderiza); cada um leva a secao dele mais abaixo
 const kpi = (n, rotulo, ancora, tom) => `<a class="kpi ${tom}" href="#${ancora}"><strong>${n}</strong><span>${rotulo}</span></a>`;
 const kpis =
@@ -181,12 +220,21 @@ const kpis =
   kpi(projetos.filter((n) => ativo(n.fm.status)).length, 'Projetos em andamento', 'projetos-por-status', '') +
   kpi(emProducao.length, 'Projetos em produção', 'projetos-por-status', 'resolvido') +
   '</div>';
+const nav = [
+  want.has('Início.md') && '[[Início|Guia do cofre]]',
+  want.has('Mapa de Integrações.md') && '[[Mapa de Integrações]]',
+  want.has(path.join('Org', '_Org.md')) && '[[Org/_Org|Org Salesforce]]',
+  want.has(path.join('Org', 'Uso da Org.md')) && '[[Org/Uso da Org|Uso da org]]',
+  want.has(path.join('Org', 'Saúde da Org.md')) && '[[Org/Saúde da Org|Saúde da org]]',
+  want.has(path.join('Org', 'Changelog.md')) && '[[Org/Changelog|Mudanças na org]]',
+  '[[Acoes|Ações ao vivo]]',
+].filter(Boolean);
 const st = ['Status', 'status', 'pilula'];
 const index =
   `---\ntitle: ${S.titulo ?? 'Sparkvault'}\n---\n` +
-  `${S.descricao ?? 'Ideias do time ligadas à documentação viva da org Salesforce'} (${cfg.org}${cfg.orgDescricao ? `, ${cfg.orgDescricao}` : ''}). Atualizado em ${hoje} UTC.\n\n` +
+  `${esc(S.descricao ?? 'Ideias do time ligadas à documentação viva da org Salesforce')} (${esc(cfg.org)}${cfg.orgDescricao ? `, ${esc(cfg.orgDescricao)}` : ''}). Atualizado em ${hoje} UTC.\n\n` +
   `${kpis}\n\n` +
-  `**Navegar:** [[Início]] · [[Mapa de Integrações]] · [[Org/_Org|Org Salesforce]] · [[Org/Uso da Org|Uso da org]] · [[Org/Changelog|Mudanças na org]]\n\n` +
+  (nav.length ? `**Navegar:** ${nav.join(' · ')}\n\n` : '') +
   `## Aguardando análise\n\n${tabela(pendentes, [st, ['Criado', 'criado']])}\n` +
   `## Ideias abertas\n\n${tabela(abertas, [st, ['Veredito', 'veredito', 'pilula'], ['Esforço', 'esforco'], ['Ganho', 'ganho'], ['Objetos', 'objetos']])}\n` +
   `## Mapa de dependências\n\nProjetos em azul, ideias em laranja, restrições e outros em cinza. Linha cheia: depende de. Pontilhada: ideia aberta ligada ao projeto.\n\n${mapa}\n` +
@@ -194,17 +242,27 @@ const index =
   `## Ideias sem ligação com a org (${semOrg.length})\n\nIdeias abertas sem objeto da org preenchido. O agente completa na próxima análise.\n\n${tabela(semOrg, [st, ['Relacionados', 'relacionados']])}\n` +
   `## Ideias paradas (${paradas.length})\n\nIdeias abertas sem alteração há mais de ${DIAS_PARADA} dias.\n\n${tabela(paradas, [st, ['Sem mexer desde', 'parada_desde'], ['Veredito', 'veredito', 'pilula']])}\n` +
   `## Projetos por status\n\n` +
-  projPorStatus.map(([st, l]) => `### ${st} (${l.length})\n\n${tabela(l, [['Área', 'area'], ['Sistemas', 'sistemas'], ['Atualizado', 'atualizado']])}`).join('\n') + '\n' +
+  projPorStatus.map(([st, l]) => `### ${esc(st)} (${l.length})\n\n${tabela(l, [['Área', 'area'], ['Sistemas', 'sistemas'], ['Atualizado', 'atualizado']])}`).join('\n') + '\n' +
   `## Melhorias futuras (${futuras.length})\n\n${tabela(futuras, [['Voltar quando', 'voltar_quando']])}\n` +
   `## Últimas mudanças na org\n\n${entradas.join('\n') || '_Sem registros._'}\n\nHistórico completo: [[Org/Changelog|Changelog]].\n`;
 want.set('index.md', Buffer.from(index, 'utf8'));
+// Pagina interativa de acoes ao vivo via MCP (componentes/Acoes.tsx)
+const acoesMd =
+  `---\ntitle: Ações ao vivo\n---\n` +
+  `# Ações ao vivo na org\n\n` +
+  `Consultas **somente leitura** executadas sob demanda via MCP diretamente na org Salesforce (${esc(cfg.org)}${cfg.orgDescricao ? `, ${esc(cfg.orgDescricao)}` : ''}). Nenhum dado é alterado na org.\n`;
+want.set('Acoes.md', Buffer.from(acoesMd, 'utf8'));
 
 // ---------- espelho incremental em content/ ----------
 fs.mkdirSync(OUT, { recursive: true });
 let gravados = 0;
 let removidos = 0;
 for (const [rel, buf] of want) {
-  const f = path.join(OUT, rel);
+  const f = path.resolve(OUT, rel);
+  if (!dentroDe(OUT, f)) {
+    console.warn(`Site: caminho fora de content/ ignorado: ${rel}`);
+    continue;
+  }
   if (fs.existsSync(f) && fs.readFileSync(f).equals(buf)) continue;
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, buf);
@@ -228,21 +286,21 @@ console.log(`Site: content/ com ${want.size} arquivos (${gravados} gravados, ${r
 
 // ---------- commit + push do repo do site ----------
 if (process.argv.includes('--push')) {
-  const git = (a) => execSync(`git ${a}`, { cwd: SITE, encoding: 'utf8' }).trim();
+  const git = gitNoDir(SITE);
   // Conteudo do site descreve a sua org: so vai para um repo proprio (privado), nunca para o repo da ferramenta
   if (!repoProprio(SITE, git) || path.resolve(SITE).toLowerCase() === path.resolve(ROOT).toLowerCase()) {
     console.error(`Site: ${SITE} nao e um repositorio Git proprio. Push cancelado (veja docs/site.md).`);
     process.exit(2);
   }
-  git('add -A content');
+  git(['add', '-A', 'content']);
   // so a data da pagina inicial mudou = nada a publicar
-  const mudou = git('diff --cached --name-only').split(/\r?\n/).filter(Boolean);
-  if (!mudou.length || (mudou.length === 1 && mudou[0] === 'content/index.md' && git('diff --cached --numstat') === '1\t1\tcontent/index.md')) {
-    git('reset -q');
+  const mudou = git(['diff', '--cached', '--name-only']).split(/\r?\n/).filter(Boolean);
+  if (!mudou.length || (mudou.length === 1 && mudou[0] === 'content/index.md' && git(['diff', '--cached', '--numstat']) === '1\t1\tcontent/index.md')) {
+    git(['reset', '-q']);
     console.log('Site: sem mudancas de conteudo, nada a enviar.');
   } else {
-    execSync(`git commit -q -m "conteudo: ${hoje} UTC (${mudou.length} arquivos)"`, { cwd: SITE });
-    git('push -q');
+    git(['commit', '-q', '-m', `conteudo: ${hoje} UTC (${mudou.length} arquivos)`]);
+    git(['push', '-q']);
     console.log(`Site: ${mudou.length} arquivos enviados; a hospedagem reconstroi o site.`);
   }
 }

@@ -1,22 +1,31 @@
 // Cor da pilula de status/veredito.
 // O sync/site.mjs repete este mapa para as tabelas da pagina inicial.
+const norm = (v: string) =>
+  v
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+
 export const TOM: Record<string, string> = {
   // status de ideia e projeto
   ideia: "novo",
-  "protótipo": "novo",
+  prototipo: "novo",
   planejado: "andamento",
   "em desenvolvimento": "andamento",
-  "em homologação": "andamento",
-  "avaliação": "espera",
+  "em homologacao": "andamento",
+  avaliacao: "espera",
   pausado: "espera",
   "melhoria futura": "espera",
-  "em produção": "resolvido",
+  "em producao": "resolvido",
   "em uso": "resolvido",
-  "concluído": "resolvido",
+  concluido: "resolvido",
+  concluida: "resolvido",
   descartado: "fechado",
+  descartada: "fechado",
   // veredito da analise
   complementa: "andamento",
-  "já existe": "resolvido",
+  "ja existe": "resolvido",
   depende: "espera",
   conflita: "erro",
   repete: "fechado",
@@ -26,5 +35,6 @@ export const TOM: Record<string, string> = {
 }
 
 export function tom(valor: string): string {
-  return TOM[valor.trim().toLowerCase()] ?? "fechado"
+  const k = norm(valor)
+  return Object.hasOwn(TOM, k) ? TOM[k] : "fechado"
 }

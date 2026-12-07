@@ -106,6 +106,20 @@ Sem variáveis, deve responder 503. Isso confirma que o site falha fechado.
 - Cabeçalhos: `noindex`, HSTS, sem iframe (`X-Frame-Options DENY`), `nosniff`.
 - "Sair" encerra só a sessão do site. A conta Microsoft continua aberta.
 
+## Ações ao vivo via MCP (opcional)
+
+A aba **Ações** (`/Acoes`) traz dois botões somente-leitura executados sob demanda atrás do login Entra ID:
+
+1. **Analisar Saúde da Org:** executa via MCP o **Salesforce Security Health Check** (score 0–100% e riscos via Tooling API) como resumo executivo junto aos indicadores ao vivo do Sparkvault (limites, automação, cobertura Apex, jobs com falha em 7 dias e licenças).
+2. **Verificar usuários inativos:** consulta SOQL parametrizada (`dias` inteiro de 1 a 3650 + opção de incluir quem nunca entrou), com resumo clicável por perfil/licença, busca na tabela e exportação CSV segura.
+
+Como ativar:
+- O micro-backend (`site/api/server.mjs`) roda apenas em `127.0.0.1:8081`, atrás do `nginx` e do `oauth2-proxy`. Sem configuração, falha fechado (o portal continua 100% estático).
+- **Com `sf` CLI no container:** construa a imagem com `--build-arg INSTALL_SF_CLI=true` e informe `SF_ORG` + `SFDX_AUTH_URL` (secret somente leitura) nas variáveis do host.
+- **Com `@salesforce/mcp` oficial:** defina `MCP_PROVIDER=salesforce` (usa apenas ferramentas de leitura: `run_soql_query`, `list_all_orgs`, `get_username`).
+- **Com servidor MCP externo (sidecar):** defina `MCP_URL` (Streamable HTTP).
+- **Preview/demo sem org:** defina `SPARKVAULT_API_DEMO=1` para testar a interface com dados fictícios.
+
 ## Personalizar
 
 | O quê | Onde |
