@@ -3,7 +3,7 @@
 Tudo fica em `config.yml`, na raiz, fora do Git. Comece copiando `config.example.yml`.
 
 Caminhos relativos partem da raiz do repositório. Caminhos absolutos também valem.
-Para usar outro arquivo (ex.: duas orgs na mesma máquina), defina `SPARKVAULT_CONFIG=outro.yml` antes do comando.
+Para usar outro arquivo (ex.: duas orgs na mesma máquina), defina `WALLSTORM_CONFIG=outro.yml` antes do comando.
 
 ## Geral
 
@@ -57,7 +57,7 @@ Trocar `org` é seguro. O primeiro sync depois da troca grava um marco "Troca de
 | Chave | Padrão | O que faz |
 |---|---|---|
 | `site.dir` | vazio | Pasta do repositório do site. Vazio = não monta |
-| `site.titulo` | `Sparkvault` | Título da página inicial |
+| `site.titulo` | `WallStorm Vault` | Título da página inicial |
 | `site.descricao` | texto padrão | Primeira frase da página inicial |
 | `site.pastasCofre` | `[]` | Pastas do cofre que vão para o site, além de `Org/` |
 | `site.notasCofre` | `[]` | Notas avulsas da raiz do cofre que vão para o site |

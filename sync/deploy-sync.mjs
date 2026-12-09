@@ -1,6 +1,6 @@
-// Hook pos-deploy: faz o deploy e, se deu certo na org do config.yml, dispara o sync do Sparkvault em background.
+// Hook pos-deploy: faz o deploy e, se deu certo na org do config.yml, dispara o sync do WallStorm Vault em background.
 // Rodar de dentro de qualquer projeto sfdx (cwd = projeto):
-//   node "<sparkvault>/sync/deploy-sync.mjs" [argumentos do sf project deploy start]
+//   node "<wallstorm-vault>/sync/deploy-sync.mjs" [argumentos do sf project deploy start]
 // Ex.: node ".../deploy-sync.mjs" --source-dir force-app/main/default/classes/Foo.cls -o MinhaSandbox
 // O exit code e o do deploy. O sync roda desacoplado (log em sync/.state/sync.log).
 import path from 'node:path';
@@ -29,11 +29,11 @@ let alvo = i < 0 ? null : args[i].includes('=') ? args[i].split('=')[1] : args[i
 if (!alvo) alvo = sfJson(['config', 'get', 'target-org'])?.[0]?.value ?? null;
 
 if (!alvo || username(alvo) !== username(cfg.org)) {
-  console.log(`\nSparkvault: deploy em "${alvo ?? '?'}" (vault acompanha ${cfg.org}). Sync nao disparado.`);
+  console.log(`\nWallStorm Vault: deploy em "${alvo ?? '?'}" (vault acompanha ${cfg.org}). Sync nao disparado.`);
   process.exit(code);
 }
 
 const child = spawn(process.execPath, [path.join(HERE, 'sync.mjs'), '--origem=deploy'], { cwd: HERE, detached: true, stdio: 'ignore', windowsHide: true });
 child.unref();
-console.log(`\nSparkvault: sync de ${cfg.org} iniciado em background. Log: ${path.join(STATE, 'sync.log')}`);
+console.log(`\nWallStorm Vault: sync de ${cfg.org} iniciado em background. Log: ${path.join(STATE, 'sync.log')}`);
 process.exit(code);

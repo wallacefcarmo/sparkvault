@@ -1,11 +1,11 @@
-// Micro-backend HTTP (so 127.0.0.1) para acoes ao vivo no portal Sparkvault.
+// Micro-backend HTTP (so 127.0.0.1) para acoes ao vivo no portal WallStorm Vault.
 // Atua como cliente MCP (stdio ou Streamable HTTP) falando com:
-// - MCP_PROVIDER=sparkvault (padrao): site/api/sparkvault-mcp.mjs (somente leitura via sf CLI)
+// - MCP_PROVIDER=wallstorm (padrao): site/api/wallstorm-mcp.mjs (somente leitura via sf CLI)
 // - MCP_PROVIDER=salesforce: @salesforce/mcp (somente ferramentas de leitura: run_soql_query)
 // - MCP_URL: servidor MCP remoto via Streamable HTTP
 //
 // Fica atras do nginx + oauth2-proxy: nunca exposto direto na internet.
-// Sem SF_ORG / MCP_URL / SPARKVAULT_API_DEMO=1, falha fechado (habilitado: false, POST -> 503).
+// Sem SF_ORG / MCP_URL / WALLSTORM_API_DEMO=1, falha fechado (habilitado: false, POST -> 503).
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,9 +14,9 @@ import { createStdioMcpClient, createHttpMcpClient, extractToolJson } from './mc
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST = process.env.API_HOST || '127.0.0.1';
 const PORT = Number(process.env.API_PORT || 8081);
-const DEMO = process.env.SPARKVAULT_API_DEMO === '1';
+const DEMO = process.env.WALLSTORM_API_DEMO === '1';
 const SF_ORG = (process.env.SF_ORG || '').trim();
-const PROVIDER = (process.env.MCP_PROVIDER || 'sparkvault').trim().toLowerCase();
+const PROVIDER = (process.env.MCP_PROVIDER || 'wallstorm').trim().toLowerCase();
 const MCP_URL = (process.env.MCP_URL || '').trim();
 const MCP_AUTH_HEADER = (process.env.MCP_AUTH_HEADER || '').trim();
 const SF_MCP_VERSION = (process.env.SALESFORCE_MCP_VERSION || '0.30.15').trim();
@@ -26,7 +26,7 @@ const HABILITADO = DEMO || Boolean(MCP_URL) || (Boolean(SF_ORG) && ORG_RE.test(S
 const MOTIVO_DESABILITADO = !HABILITADO
   ? SF_ORG && !ORG_RE.test(SF_ORG)
     ? 'Variável SF_ORG inválida.'
-    : 'Ações ao vivo não configuradas neste container (defina SF_ORG + SFDX_AUTH_URL, MCP_URL ou SPARKVAULT_API_DEMO=1).'
+    : 'Ações ao vivo não configuradas neste container (defina SF_ORG + SFDX_AUTH_URL, MCP_URL ou WALLSTORM_API_DEMO=1).'
   : null;
 
 const log = (msg) => console.log(`[${new Date().toISOString().slice(0, 19)}Z] [api] ${msg}`);
@@ -53,10 +53,10 @@ async function abrirClienteMcp() {
   }
   return createStdioMcpClient({
     command: process.execPath,
-    args: [path.join(HERE, 'sparkvault-mcp.mjs')],
+    args: [path.join(HERE, 'wallstorm-mcp.mjs')],
     env: {
       SF_ORG: SF_ORG || 'DemoOrg',
-      SPARKVAULT_API_DEMO: DEMO ? '1' : '0',
+      WALLSTORM_API_DEMO: DEMO ? '1' : '0',
     },
   });
 }
@@ -181,7 +181,7 @@ async function healthcheckViaSfMcp(client) {
     geradoEm: new Date().toISOString().slice(0, 16).replace('T', ' '),
     modo: 'live',
     securityHealthCheck: { score, classificacao: classificarScore(score), totais, riscos },
-    sparkvault: {
+    wallstorm: {
       limites: [],
       automacao: { flowsAtivos, flowsInativos, processBuildersAtivos },
       codigo: { coberturaOrg: cobRaw?.records?.[0]?.PercentCovered ?? null },
@@ -352,8 +352,8 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && rota.startsWith('/acoes/')) {
       // Trava CSRF simples: requisicoes cross-site de formulario nao podem definir header customizado
-      if (req.headers['x-sparkvault-action'] !== '1') {
-        return responder(res, 403, { erro: 'Cabeçalho X-Sparkvault-Action ausente.' });
+      if (req.headers['x-wallstorm-action'] !== '1') {
+        return responder(res, 403, { erro: 'Cabeçalho X-WallStorm-Action ausente.' });
       }
       if (!HABILITADO) {
         return responder(res, 503, { erro: MOTIVO_DESABILITADO });
@@ -389,7 +389,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   log(
-    `Sparkvault API ouvindo em http://${HOST}:${PORT} (habilitado=${HABILITADO}, modo=${
+    `WallStorm Vault API ouvindo em http://${HOST}:${PORT} (habilitado=${HABILITADO}, modo=${
       DEMO ? 'demo' : HABILITADO ? 'live' : 'off'
     }, mcp=${MCP_URL ? 'http' : PROVIDER})`,
   );

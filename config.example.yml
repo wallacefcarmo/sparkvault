@@ -1,4 +1,4 @@
-# Sparkvault - configuracao. Copie para config.yml (que fica fora do Git) e ajuste.
+# WallStorm Vault - configuracao. Copie para config.yml (que fica fora do Git) e ajuste.
 # Caminhos relativos sao a partir da raiz do repositorio. Absolutos tambem valem.
 
 # Org alvo das notas: alias do sf CLI (sf org login web -a <alias>).
@@ -60,7 +60,7 @@ saude:
 # Site (Quartz). Veja docs/site.md. dir precisa ser um repositorio Git proprio e privado para o --push.
 site:
   dir: ""
-  titulo: Sparkvault
+  titulo: WallStorm Vault
   descricao: Ideias do time ligadas à documentação viva da org Salesforce
   # Pastas e notas do cofre que vao para o site, alem de Org/
   pastasCofre: [Ideias, Projetos, Sistemas, Objetos]

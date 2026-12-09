@@ -1,35 +1,43 @@
 @use "./base.scss";
 @use "./variables.scss" as *;
 
-// Tema Sparkvault: tempestade indigo, violeta eletrico e faisca dourada pontual.
+// Tema WallStorm Vault: Storm Navy + Volt Violet + Plasma Purple + Spark Lilac + Sky Pulse.
 // Cores base do Quartz (--light, --secondary...) vem do quartz.config.ts.
 // Fonte do sistema, sem Google Fonts: abre rapido e respeita o CSP 'self'.
 
 :root {
+  --ws-navy-950: #0b132b;
+  --ws-navy-900: #032d60;
+  --ws-plum-950: #1d0a34;
+  --ws-surface-dark: #161b33;
+  --ws-violet-600: #7c3aed;
+  --ws-violet-400: #9f5cf6;
+  --ws-lilac-200: #d8b4fe;
+  --ws-sky-500: #38bdf8;
   --topo-altura: 98px;
-  --topo-fundo: #1a0d33;
-  --topo-campo: #29174d;
-  --topo-borda: #4c3082;
-  --topo-borda-hover: #8b5cf6;
-  --topo-texto-suave: #d2c4f0;
-  --foco-topo: #facc15;
-  --roxo: #6d28d9;
-  --roxo-escuro: #531bb0;
-  --roxo-claro: #f2ecfe;
-  --roxo-borda: #c4b0f7;
-  --faisca: #eab308;
-  --btn-fundo: #6d28d9;
-  --btn-hover: #531bb0;
+  --topo-fundo: #032d60;
+  --topo-campo: #102046;
+  --topo-borda: #2c4375;
+  --topo-borda-hover: #9f5cf6;
+  --topo-texto-suave: #d8e2f8;
+  --foco-topo: #38bdf8;
+  --roxo: #7c3aed;
+  --roxo-escuro: #5b21b6;
+  --roxo-claro: #f3ecfe;
+  --roxo-borda: #c4b5fd;
+  --faisca: #38bdf8;
+  --btn-fundo: #7c3aed;
+  --btn-hover: #6d28d9;
   --btn-texto: #ffffff;
   --superficie: #ffffff;
-  --superficie-2: #f7f5fc;
-  --borda: #dfd9ec;
-  --borda-forte: #c4badb;
-  --linha: #ece8f5;
-  --hover: #f2edfc;
-  --texto: #1a1626;
-  --texto-2: #433d54;
-  --texto-3: #5b546e;
+  --superficie-2: #f6f7fb;
+  --borda: #dce1ef;
+  --borda-forte: #bfc8e0;
+  --linha: #e8ecf6;
+  --hover: #f1edfe;
+  --texto: #0b132b;
+  --texto-2: #2e3750;
+  --texto-3: #525c78;
   --sucesso: #1f8452;
   --sucesso-claro: #e6f6ee;
   --sucesso-texto: #166534;
@@ -41,40 +49,41 @@
   --erro-texto: #b41625;
   --novo-fundo: #e0f2fe;
   --novo-texto: #075985;
-  --novo-barra: #0284c7;
+  --novo-barra: #0176d3;
   --andamento-fundo: #efe8fe;
-  --neutro-claro: #ebe7f4;
+  --neutro-claro: #e9ecf5;
   --raio-g: 12px;
   --raio: 8px;
   --raio-p: 6px;
-  --sombra: 0 1px 2px rgba(26, 13, 51, 0.08), 0 2px 6px rgba(26, 13, 51, 0.05);
-  --sombra-alta: 0 2px 4px rgba(26, 13, 51, 0.09), 0 8px 22px rgba(26, 13, 51, 0.12);
+  --sombra: 0 1px 2px rgba(11, 19, 43, 0.08), 0 2px 6px rgba(11, 19, 43, 0.05);
+  --sombra-alta: 0 2px 4px rgba(11, 19, 43, 0.09), 0 8px 22px rgba(11, 19, 43, 0.14);
   --rapido: 140ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root[saved-theme="dark"] {
-  --topo-fundo: #110822;
-  --topo-campo: #1f123b;
-  --topo-borda: #422b73;
-  --topo-borda-hover: #a78bfa;
-  --topo-texto-suave: #d2c4f0;
-  --roxo: #b692fc;
-  --roxo-escuro: #d5bfff;
-  --roxo-claro: #291c4d;
-  --roxo-borda: #5e3fa8;
-  --faisca: #facc15;
-  --btn-fundo: #6d28d9;
-  --btn-hover: #7c3aed;
+  --topo-fundo: #0b132b;
+  --topo-campo: #161b33;
+  --topo-borda: #2e365c;
+  --topo-borda-hover: #9f5cf6;
+  --topo-texto-suave: #d5dcf2;
+  --foco-topo: #38bdf8;
+  --roxo: #b486fc;
+  --roxo-escuro: #d8b4fe;
+  --roxo-claro: #271a4d;
+  --roxo-borda: #6d48c4;
+  --faisca: #38bdf8;
+  --btn-fundo: #7c3aed;
+  --btn-hover: #6d28d9;
   --btn-texto: #ffffff;
-  --superficie: #171226;
-  --superficie-2: #1f1933;
-  --borda: #30284c;
-  --borda-forte: #463b6b;
-  --linha: #261f3d;
-  --hover: #272040;
-  --texto: #f1edfb;
-  --texto-2: #c6bddb;
-  --texto-3: #a59bc0;
+  --superficie: #161b33;
+  --superficie-2: #1d2342;
+  --borda: #2a3154;
+  --borda-forte: #3e4775;
+  --linha: #232a49;
+  --hover: #252c4e;
+  --texto: #f4f6fc;
+  --texto-2: #cfd6ec;
+  --texto-3: #9ea8c9;
   --sucesso: #34d399;
   --sucesso-claro: #123325;
   --sucesso-texto: #6ee7b7;
@@ -84,13 +93,13 @@
   --erro: #f87171;
   --erro-claro: #3d1720;
   --erro-texto: #fda4af;
-  --novo-fundo: #122d44;
+  --novo-fundo: #0f2c4a;
   --novo-texto: #7dd3fc;
   --novo-barra: #38bdf8;
-  --andamento-fundo: #271a4a;
-  --neutro-claro: #2b2442;
-  --sombra: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --sombra-alta: 0 2px 4px rgba(0, 0, 0, 0.45), 0 8px 24px rgba(0, 0, 0, 0.42);
+  --andamento-fundo: #281b4f;
+  --neutro-claro: #242b4a;
+  --sombra: 0 1px 2px rgba(4, 7, 20, 0.52), 0 2px 6px rgba(4, 7, 20, 0.36);
+  --sombra-alta: 0 2px 4px rgba(4, 7, 20, 0.56), 0 8px 24px rgba(4, 7, 20, 0.48);
 }
 
 html {
@@ -106,7 +115,7 @@ body {
 }
 
 .navigation-progress {
-  background: linear-gradient(90deg, var(--roxo) 0%, #a855f7 65%, var(--faisca) 100%);
+  background: linear-gradient(90deg, var(--roxo) 0%, #9f5cf6 60%, var(--faisca) 100%);
 }
 
 :focus-visible {
@@ -137,14 +146,14 @@ body {
   }
 }
 
-// ---------- Topo (tempestade indigo + filete eletrico) e abas ----------
-.sparkvault-topo {
+// ---------- Topo (Deep Lightning -> Storm Navy -> Midnight Storm + filete eletrico) e abas ----------
+.wallstorm-topo {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50; // abaixo da busca aberta (999) e do explorer no celular (100)
 }
 
-.sparkvault-topo > header.topo {
+.wallstorm-topo > header.topo {
   margin: 0; // o Quartz da margem a todo <header>
 }
 
@@ -156,8 +165,8 @@ body {
   height: 54px;
   padding: 0 18px;
   box-sizing: border-box;
-  background: linear-gradient(90deg, var(--topo-fundo) 0%, #241145 55%, var(--topo-fundo) 100%);
-  color: #fff;
+  background: linear-gradient(90deg, #032d60 0%, #0b132b 52%, #1d0a34 100%);
+  color: #f8fafc;
 
   // Filete eletrico de 2px separando o topo das abas
   &::after {
@@ -165,7 +174,7 @@ body {
     position: absolute;
     inset: auto 0 0 0;
     height: 2px;
-    background: linear-gradient(90deg, #6d28d9 0%, #a855f7 55%, var(--faisca) 100%);
+    background: linear-gradient(90deg, #7c3aed 0%, #9f5cf6 42%, #d8b4fe 72%, #38bdf8 100%);
     pointer-events: none;
   }
 
@@ -176,21 +185,55 @@ body {
   .marca {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     min-height: 36px;
-    color: #fff;
+    color: #f8fafc;
     font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-weight: 800;
+    letter-spacing: 0.07em;
     white-space: nowrap;
+    flex: none;
     &:hover {
-      color: #fff;
+      color: #ffffff;
     }
   }
   .marca-icone {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     flex: none;
+    filter: drop-shadow(0 2px 5px rgba(124, 58, 237, 0.45));
+  }
+  .marca-texto {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+  }
+  .marca-wall {
+    color: #f8fafc;
+  }
+  .marca-storm {
+    color: #d8b4fe;
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      background: linear-gradient(90deg, #d8b4fe 0%, #c084fc 55%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+  }
+  .marca-pilula {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 7px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(216, 180, 254, 0.45);
+    background: #7c3aed;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    line-height: 1.3;
   }
 
   .topo-busca {
@@ -200,10 +243,24 @@ body {
     min-width: 0;
   }
 
+  @media (max-width: 640px) {
+    gap: 10px;
+    padding: 0 14px;
+    .marca {
+      font-size: 13.5px;
+      letter-spacing: 0.05em;
+    }
+    .marca-pilula {
+      margin-left: 5px;
+      padding: 2px 6px;
+      font-size: 9.5px;
+    }
+  }
+
   @media (max-width: 520px) {
     gap: 8px;
     padding: 0 12px;
-    .marca span {
+    .marca-texto {
       display: none; // so o icone em telas estreitas; tablet (768px) mantem o nome
     }
   }
@@ -216,7 +273,7 @@ body {
 }
 
 :root[saved-theme="dark"] .topo {
-  background: linear-gradient(90deg, var(--topo-fundo) 0%, #1a0d33 55%, var(--topo-fundo) 100%);
+  background: linear-gradient(90deg, #0b132b 0%, #1d0a34 55%, #0b132b 100%);
 }
 
 // Busca do Quartz no topo
@@ -331,8 +388,8 @@ body {
   height: 32px;
   margin: 0 2px 0 4px;
   border-radius: 50%;
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  background: linear-gradient(135deg, #7c3aed, #4c1d95);
+  border: 1px solid rgba(216, 180, 254, 0.55);
+  background: linear-gradient(135deg, #7c3aed, #1d0a34);
   color: #fff;
   font-size: 0.85rem;
   font-weight: 600;
@@ -1319,7 +1376,7 @@ html.mapa-aberto {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(12, 6, 26, 0.68);
+  background: rgba(11, 19, 43, 0.72);
   backdrop-filter: blur(3px);
   animation: mapa-entra 140ms ease-out;
   @media (max-width: 600px) {
@@ -1674,7 +1731,7 @@ a.internal.broken {
 }
 
 :root[saved-theme="dark"] .acao-btn {
-  box-shadow: 0 0 0 1px rgba(182, 146, 252, 0.25);
+  box-shadow: 0 0 0 1px rgba(216, 180, 254, 0.28);
 }
 
 .acao-btn-secundario {

@@ -231,7 +231,7 @@ const nav = [
 ].filter(Boolean);
 const st = ['Status', 'status', 'pilula'];
 const index =
-  `---\ntitle: ${S.titulo ?? 'Sparkvault'}\n---\n` +
+  `---\ntitle: ${S.titulo ?? 'WallStorm Vault'}\n---\n` +
   `${esc(S.descricao ?? 'Ideias do time ligadas à documentação viva da org Salesforce')} (${esc(cfg.org)}${cfg.orgDescricao ? `, ${esc(cfg.orgDescricao)}` : ''}). Atualizado em ${hoje} UTC.\n\n` +
   `${kpis}\n\n` +
   (nav.length ? `**Navegar:** ${nav.join(' · ')}\n\n` : '') +

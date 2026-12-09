@@ -1,4 +1,4 @@
-# Registra (ou atualiza) a rotina agendada do Sparkvault no Agendador de Tarefas do Windows,
+# Registra (ou atualiza) a rotina agendada do WallStorm Vault no Agendador de Tarefas do Windows,
 # lendo frequencia/horario/diaSemana do config.yml. Rodar de novo apos mudar o config.
 # Uso: powershell -NoProfile -ExecutionPolicy Bypass -File sync/agendar.ps1          (registra/atualiza)
 #      powershell -NoProfile -ExecutionPolicy Bypass -File sync/agendar.ps1 -Remover (remove a tarefa)
@@ -6,7 +6,7 @@
 param([switch]$Remover)
 
 $ErrorActionPreference = 'Stop'
-$TaskName = 'Sparkvault Sync'
+$TaskName = 'WallStorm Vault Sync'
 $SyncDir = $PSScriptRoot
 $Root = Split-Path $SyncDir -Parent
 
@@ -18,8 +18,8 @@ if ($Remover) {
 
 # Leitura simples das chaves de topo do config.yml
 $cfg = @{}
-$arq = if ($env:SPARKVAULT_CONFIG) {
-  if ([System.IO.Path]::IsPathRooted($env:SPARKVAULT_CONFIG)) { $env:SPARKVAULT_CONFIG } else { Join-Path $Root $env:SPARKVAULT_CONFIG }
+$arq = if ($env:WALLSTORM_CONFIG) {
+  if ([System.IO.Path]::IsPathRooted($env:WALLSTORM_CONFIG)) { $env:WALLSTORM_CONFIG } else { Join-Path $Root $env:WALLSTORM_CONFIG }
 } else {
   Join-Path $Root 'config.yml'
 }
@@ -54,7 +54,7 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
 
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
-  -Description "Sparkvault: retrieve da org $($cfg.org) + atualizacao do vault ($freq, $($cfg.horario))" -Force | Out-Null
+  -Description "WallStorm Vault: retrieve da org $($cfg.org) + atualizacao do vault ($freq, $($cfg.horario))" -Force | Out-Null
 
 $info = Get-ScheduledTaskInfo -TaskName $TaskName
 Write-Host "Tarefa '$TaskName' registrada: $freq as $($hora.ToString('HH:mm')). Proxima execucao: $($info.NextRunTime)"

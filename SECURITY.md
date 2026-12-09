@@ -6,7 +6,7 @@ Achou algo que pode expor dados de uma org, credenciais ou o conteúdo do site? 
 
 Responda com: o que acontece, como reproduzir (com dados fictícios) e o impacto.
 
-## O que o Sparkvault faz com a sua org
+## O que o WallStorm Vault faz com a sua org
 
 | Faz | Não faz |
 |---|---|
@@ -34,7 +34,7 @@ Antes de publicar, o `sync/site.mjs`:
 
 No container do site (`site/`):
 - **Falha fechada no login:** sem as variáveis do Entra ID, o container não serve o site (porta `4180` responde `503`).
-- **Ações ao vivo (`/api/*`):** o micro-backend MCP (`site/api/server.mjs`) escuta apenas em `127.0.0.1:8081` atrás do `nginx` + `oauth2-proxy`, não aceita SOQL arbitrário do navegador, exige cabeçalho anti-CSRF (`X-Sparkvault-Action: 1`), valida estritamente o parâmetro `dias` (inteiro `1..3650`) e falha fechado (`503`) quando não configurado.
-- **Cabeçalhos:** CSP restrita, sandbox para SVGs, `Cache-Control: private/no-store`, `noindex`, HSTS, `X-Frame-Options: DENY`, `nosniff`, cookies `__Host-sparkvault` com `HttpOnly`, `Secure` e `SameSite=Lax`, e segredos do `oauth2-proxy` passados via variáveis de ambiente.
+- **Ações ao vivo (`/api/*`):** o micro-backend MCP (`site/api/server.mjs`) escuta apenas em `127.0.0.1:8081` atrás do `nginx` + `oauth2-proxy`, não aceita SOQL arbitrário do navegador, exige cabeçalho anti-CSRF (`X-WallStorm-Action: 1`), valida estritamente o parâmetro `dias` (inteiro `1..3650`) e falha fechado (`503`) quando não configurado.
+- **Cabeçalhos:** CSP restrita, sandbox para SVGs, `Cache-Control: private/no-store`, `noindex`, HSTS, `X-Frame-Options: DENY`, `nosniff`, cookies `__Host-wallstorm` com `HttpOnly`, `Secure` e `SameSite=Lax`, e segredos do `oauth2-proxy` passados via variáveis de ambiente.
 
 As travas ajudam, mas não substituem revisar o que vai para o site.

@@ -11,14 +11,14 @@ RUN git clone --depth 1 --branch ${QUARTZ_VERSION} https://github.com/jackyzha0/
     && rm -rf .git content \
     && npm ci --no-audit --no-fund
 COPY quartz.config.ts quartz.layout.ts ./
-# Tema (estilo Lightning + roxo) e componentes proprios (topo, destaques)
+# Tema (estilo Lightning + identidade WallStorm) e componentes proprios (topo, destaques)
 COPY estilo/custom.scss ./quartz/styles/custom.scss
-COPY componentes ./quartz/components/sparkvault
+COPY componentes ./quartz/components/wallstorm
 # Icone: SVG -> PNG com o sharp que o Quartz ja traz (o Quartz gera o favicon a partir dele)
 COPY estilo/icone.svg ./icone.svg
 RUN node -e "require('sharp')('icone.svg',{density:384}).resize(128,128).png().toFile('quartz/static/icon.png')"
 COPY content ./content
-ARG SITE_HOST=sparkvault.local
+ARG SITE_HOST=wallstorm-vault.local
 ENV SITE_HOST=${SITE_HOST}
 RUN npx quartz build
 
@@ -37,7 +37,7 @@ COPY --from=oauth2 /bin/oauth2-proxy /usr/local/bin/oauth2-proxy
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx-sem-login.conf /etc/nginx/sem-login.conf
 COPY entrypoint.sh /entrypoint.sh
-COPY api /opt/sparkvault-api
+COPY api /opt/wallstorm-api
 # Telas de login e de erro do oauth2-proxy no visual do site
 COPY login /etc/oauth2-proxy/templates
 COPY --from=build /quartz/public /usr/share/nginx/html

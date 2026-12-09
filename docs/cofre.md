@@ -1,6 +1,6 @@
 # Cofre e ideias
 
-O Sparkvault gera a pasta `Org/`. O resto do cofre é do time: ideias, projetos, sistemas, notas manuais de objeto. A página inicial do site e o painel do Obsidian leem o frontmatter dessas notas.
+O WallStorm Vault gera a pasta `Org/`. O resto do cofre é do time: ideias, projetos, sistemas, notas manuais de objeto. A página inicial do site e o painel do Obsidian leem o frontmatter dessas notas.
 
 Para começar, copie `cofre-exemplo/` para onde o time guarda o cofre e aponte `cofreDestino` para ele.
 
@@ -57,7 +57,7 @@ E um `CLAUDE.md` na mesma pasta:
 ```markdown
 # Cofre do time
 
-Cofre Obsidian em C:\caminho\para\o\cofre. A pasta Org/ é a documentação da org Salesforce, gerada pelo Sparkvault.
+Cofre Obsidian em C:\caminho\para\o\cofre. A pasta Org/ é a documentação da org Salesforce, gerada pelo WallStorm Vault.
 
 Para registrar ou analisar uma ideia: seguir _Agente/Como analisar.md e o modelo Templates/Ideia.md.
 Nunca editar Org/. Não excluir nem mover notas. Não gravar segredos nem dados de clientes no cofre.

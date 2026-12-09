@@ -1,4 +1,4 @@
-// Carrega o config.yml (ou o arquivo em SPARKVAULT_CONFIG) e resolve os caminhos.
+// Carrega o config.yml (ou o arquivo em WALLSTORM_CONFIG) e resolve os caminhos.
 // Caminhos do config sao relativos a raiz do repositorio, ou absolutos.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..');
 export const caminho = (p) => path.resolve(ROOT, p);
 
-const arquivo = caminho(process.env.SPARKVAULT_CONFIG ?? 'config.yml');
+const arquivo = caminho(process.env.WALLSTORM_CONFIG ?? 'config.yml');
 if (!fs.existsSync(arquivo)) {
   console.error(`Config nao encontrado: ${arquivo}\nCopie config.example.yml para config.yml e ajuste (veja docs/instalacao.md).`);
   process.exit(1);

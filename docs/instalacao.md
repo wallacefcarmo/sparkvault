@@ -11,15 +11,15 @@ Do zero ao primeiro sync. Leva uns 15 minutos. O primeiro retrieve demora mais n
 | Git | qualquer | https://git-scm.com |
 | Obsidian | opcional | https://obsidian.md |
 
-Na org, o seu usuário precisa de "API Enabled" e de acesso à Metadata API. Em geral isso é um perfil de admin ou a permissão "Modify Metadata Through Metadata API Functions". O Sparkvault só lê, mas a Salesforce exige essa permissão para o retrieve. Para o Setup Audit Trail no Changelog, também "View Setup and Configuration".
+Na org, o seu usuário precisa de "API Enabled" e de acesso à Metadata API. Em geral isso é um perfil de admin ou a permissão "Modify Metadata Through Metadata API Functions". O WallStorm Vault só lê, mas a Salesforce exige essa permissão para o retrieve. Para o Setup Audit Trail no Changelog, também "View Setup and Configuration".
 
 > Rode numa máquina sua ou num servidor do time. A autenticação fica no `sf` CLI do usuário que roda o sync, nunca no repositório.
 
 ## 2. Baixar e testar
 
 ```bash
-git clone https://github.com/wallacefcarmo/sparkvault.git
-cd sparkvault/sync
+git clone https://github.com/wallacefcarmo/wallstorm-vault.git
+cd wallstorm-vault/sync
 npm ci
 npm test
 ```
@@ -99,7 +99,7 @@ Depois ligue `gitCommit: true` no `config.yml`. A cada sync com mudança, entra 
 npm run agendar
 ```
 
-Isso cria a tarefa **Sparkvault Sync** no Agendador de Tarefas, com o `frequencia`, `horario` e `diaSemana` do config. Ela tem dois gatilhos: o horário e o logon (5 minutos depois). Os dois existem porque a tarefa precisa da sessão aberta para usar a autenticação do `sf`. Com `--se-necessario`, não roda duas vezes no mesmo período.
+Isso cria a tarefa **WallStorm Vault Sync** no Agendador de Tarefas, com o `frequencia`, `horario` e `diaSemana` do config. Ela tem dois gatilhos: o horário e o logon (5 minutos depois). Os dois existem porque a tarefa precisa da sessão aberta para usar a autenticação do `sf`. Com `--se-necessario`, não roda duas vezes no mesmo período.
 
 Rode de novo depois de mudar o config. Para remover:
 
@@ -112,7 +112,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File agendar.ps1 -Remover
 Use o cron do seu usuário (`crontab -e`). Ele precisa enxergar o `node` e o `sf`:
 
 ```cron
-30 6 * * * cd /caminho/para/sparkvault/sync && PATH=/usr/local/bin:$PATH node sync.mjs --origem=agendado --se-necessario
+30 6 * * * cd /caminho/para/wallstorm-vault/sync && PATH=/usr/local/bin:$PATH node sync.mjs --origem=agendado --se-necessario
 ```
 
 ## 9. Sync depois de cada deploy (opcional)
@@ -120,7 +120,7 @@ Use o cron do seu usuário (`crontab -e`). Ele precisa enxergar o `node` e o `sf
 `sync/deploy-sync.mjs` substitui o `sf project deploy start`. Ele faz o deploy e, se a org alvo for a do config, dispara o sync em segundo plano. Aceita os mesmos argumentos:
 
 ```bash
-node /caminho/para/sparkvault/sync/deploy-sync.mjs --source-dir force-app/main/default/classes -o MinhaOrg
+node /caminho/para/wallstorm-vault/sync/deploy-sync.mjs --source-dir force-app/main/default/classes -o MinhaOrg
 ```
 
 Deploys feitos por outros caminhos (VS Code, outras pessoas, Setup) entram no próximo sync agendado, pelo retrieve e pelo Setup Audit Trail.
@@ -137,5 +137,5 @@ Deploys feitos por outros caminhos (VS Code, outras pessoas, Setup) entram no pr
 | `Config nao encontrado` | Copie `config.example.yml` para `config.yml` na raiz |
 | `No authorization information found` | Rode de novo o `sf org login web` com o alias do config |
 | Retrieve demora ou estoura o tempo | Org grande: tire do `package.xml` os tipos que não usa |
-| `Org existe e nao foi criada pelo Sparkvault` | Já existe uma pasta `Org/` no cofre feita à mão. Renomeie essa pasta ou escolha outro cofre |
+| `Org existe e nao foi criada pelo WallStorm Vault` | Já existe uma pasta `Org/` no cofre feita à mão. Renomeie essa pasta ou escolha outro cofre |
 | Objeto padrão sem nota | Acrescente o objeto no `package.xml` |

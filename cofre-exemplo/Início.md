@@ -3,7 +3,7 @@ tipo: indice
 ---
 # Início
 
-Cofre de exemplo do Sparkvault. Troque pelo cofre do seu time ou use como ponto de partida.
+Cofre de exemplo do WallStorm Vault. Troque pelo cofre do seu time ou use como ponto de partida.
 
 ## Navegar
 - [[Mapa de Integrações]]: como os sistemas e projetos se ligam

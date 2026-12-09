@@ -6,7 +6,7 @@ const Rodape: QuartzComponent = ({ cfg, fileData }: QuartzComponentProps) => {
   const raiz = pathToRoot(fileData.slug!)
   return (
     <footer class="rodape">
-      <span>{cfg.pageTitle || "Sparkvault"} · ideias + org Salesforce</span>
+      <span>{cfg.pageTitle || "WallStorm Vault"} · ideias + org Salesforce</span>
       <a href={`${raiz}/Org/Changelog`}>Últimas mudanças</a>
     </footer>
   )

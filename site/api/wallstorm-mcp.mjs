@@ -1,19 +1,19 @@
-// Servidor MCP somente-leitura do Sparkvault (JSON-RPC 2.0 sobre stdio).
+// Servidor MCP somente-leitura do WallStorm Vault (JSON-RPC 2.0 sobre stdio).
 // Expoe duas ferramentas seguras e somente leitura na org Salesforce:
-// - healthcheck: Salesforce Security Health Check (Tooling API) + resumo de saude do Sparkvault
+// - healthcheck: Salesforce Security Health Check (Tooling API) + resumo de saude do WallStorm Vault
 // - inactive_users: consulta SOQL parametrizada de usuarios ativos sem login ha mais de X dias
 //
 // Nenhum token e armazenado aqui: toda consulta usa o `sf` CLI autenticado no ambiente.
-// Para testes/preview offline, defina SPARKVAULT_API_DEMO=1.
+// Para testes/preview offline, defina WALLSTORM_API_DEMO=1.
 import { execFile } from 'node:child_process';
 import readline from 'node:readline';
 
 const PROTOCOL_VERSION = '2024-11-05';
-const SERVER_INFO = { name: 'sparkvault-mcp', version: '0.1.0' };
+const SERVER_INFO = { name: 'wallstorm-mcp', version: '0.1.0' };
 const API = 'v62.0';
 const ORG_RE = /^[A-Za-z0-9][A-Za-z0-9._@+-]{0,127}$/;
 const IS_WIN = process.platform === 'win32';
-const DEMO = process.env.SPARKVAULT_API_DEMO === '1';
+const DEMO = process.env.WALLSTORM_API_DEMO === '1';
 
 const validarOrg = (org) => {
   const valor = String(org ?? process.env.SF_ORG ?? '').trim();
@@ -137,7 +137,7 @@ const demoHealthcheck = (org) => {
         },
       ],
     },
-    sparkvault: {
+    wallstorm: {
       limites: [
         { chave: 'DataStorageMB', rotulo: CHAVES_LIMITES.DataStorageMB, usado: 620, max: 1000, pct: 62 },
         { chave: 'FileStorageMB', rotulo: CHAVES_LIMITES.FileStorageMB, usado: 1450, max: 2000, pct: 72.5 },
@@ -310,7 +310,7 @@ async function executarHealthcheck(orgArg) {
       totais,
       riscos,
     },
-    sparkvault: {
+    wallstorm: {
       limites,
       automacao: { flowsAtivos, flowsInativos, processBuildersAtivos },
       codigo: { coberturaOrg: cobRaw?.records?.[0]?.PercentCovered ?? null },

@@ -33,7 +33,7 @@ Gera `Org/Saúde da Org.md` e uma seção "Saúde dos campos" em cada objeto:
 
 Campo "sem dado" = menos de `limitePreenchimentoPct` preenchido e criado há mais de `idadeMinimaDias`. "Usado em" procura o campo em flows, Apex, LWC, páginas, Quick Actions, aprovações, Visualforce, fórmulas e validações. Classe de teste não conta como uso.
 
-> **Antes de apagar um campo**, confirme fora do Sparkvault. A busca não cobre layouts, relatórios, list views nem integrações externas.
+> **Antes de apagar um campo**, confirme fora do WallStorm Vault. A busca não cobre layouts, relatórios, list views nem integrações externas.
 
 O mapa de quem dá cada permissão forte vai para `Org/Acesso (restrito).md`. Essa nota fica só no cofre e nunca vai para o site.
 

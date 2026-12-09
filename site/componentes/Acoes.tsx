@@ -80,7 +80,7 @@ const SCRIPT = `
         credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          "X-Sparkvault-Action": "1",
+          "X-WallStorm-Action": "1",
         },
         body: JSON.stringify(payload || {}),
       })
@@ -103,7 +103,7 @@ const SCRIPT = `
             el(
               "span",
               "acoes-status-txt",
-              "Org: " + (st.org || "-") + " · provedor MCP: " + (st.provedorMcp || "sparkvault") + " · somente leitura",
+              "Org: " + (st.org || "-") + " · provedor MCP: " + (st.provedorMcp || "wallstorm") + " · somente leitura",
             ),
           )
         } else {
@@ -203,8 +203,8 @@ const SCRIPT = `
         outHealth.appendChild(det)
       }
 
-      // 2) Resumo ao vivo da saude Sparkvault (automacao, codigo, erros, limites, licencas)
-      const sv = d.sparkvault || {}
+      // 2) Resumo ao vivo da saude WallStorm Vault (automacao, codigo, erros, limites, licencas)
+      const sv = d.wallstorm || {}
       const grade = el("div", "acao-kpis")
       const addKpi = (valor, rotulo, tom, detalhe) => {
         const card = el("div", "acao-kpi" + (tom ? " t-" + tom : ""))
@@ -534,7 +534,7 @@ export default (() => {
             <div>
               <h2>Analisar Saúde da Org</h2>
               <p>
-                Dispara o <strong>Health Check</strong> pelo Sparkvault (via MCP, somente leitura) com o{" "}
+                Dispara o <strong>Health Check</strong> pelo WallStorm Vault (via MCP, somente leitura) com o{" "}
                 <strong>Salesforce Security Health Check</strong> (score 0–100% e riscos) como resumo executivo, além de
                 limites, automação, cobertura Apex, jobs com falha e licenças.
               </p>

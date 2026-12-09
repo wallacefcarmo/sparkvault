@@ -1,29 +1,29 @@
 <p align="center">
-  <img src="site/estilo/icone.svg" alt="Sparkvault" width="76" height="76" />
+  <img src="docs/assets/wallstorm-vault-banner.svg" alt="WallStorm Vault" width="840" />
 </p>
 
-<h1 align="center">Sparkvault</h1>
+<h1 align="center">WallStorm Vault</h1>
 
 <p align="center">
   Documentação viva da sua org Salesforce no <a href="https://obsidian.md">Obsidian</a>, ligada às ideias e projetos do time — com painel web Lightning e ações ao vivo via MCP.
 </p>
 
 <p align="center">
-  <a href="https://github.com/wallacefcarmo/sparkvault/actions/workflows/ci.yml"><img src="https://github.com/wallacefcarmo/sparkvault/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/wallacefcarmo/wallstorm-vault/actions/workflows/ci.yml"><img src="https://github.com/wallacefcarmo/wallstorm-vault/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licença-MIT-7c3aed" alt="Licença MIT" /></a>
-  <img src="https://img.shields.io/badge/Node.js-22%2B-339933" alt="Node.js 22+" />
+  <img src="https://img.shields.io/badge/Node.js-22%2B-059669" alt="Node.js 22+" />
   <img src="https://img.shields.io/badge/Salesforce-Somente%20Leitura-0176d3" alt="Salesforce Somente Leitura" />
 </p>
 
 ---
 
-O Sparkvault baixa os metadados da org pelo `sf` CLI e gera uma nota Markdown para cada objeto, flow, classe Apex, trigger, LWC, permission set, Lightning Page, Quick Action, Approval Process e página Visualforce. As notas se ligam entre si ("Referenciado por") e desenham diagramas Mermaid de flows. A cada sincronização, o Changelog registra o que mudou na org.
+O WallStorm Vault baixa os metadados da org pelo `sf` CLI e gera uma nota Markdown para cada objeto, flow, classe Apex, trigger, LWC, permission set, Lightning Page, Quick Action, Approval Process e página Visualforce. As notas se ligam entre si ("Referenciado por") e desenham diagramas Mermaid de flows. A cada sincronização, o Changelog registra o que mudou na org.
 
 Opcionalmente, ele também:
 - mede o **uso** da org: registros criados por objeto e atividade dos usuários;
 - mede a **saúde** da org: campos sem dado, limites, automação, cobertura de código e acesso;
-- publica tudo num **portal web** com login (Quartz + nginx + `oauth2-proxy`), com tema no estilo Lightning e marca roxa;
-- executa **ações ao vivo via MCP** direto na tela do portal (aba **Ações**): **Analisar Saúde da Org** (Salesforce Security Health Check + resumo Sparkvault) e **Verificar usuários inativos há mais de X dias** (SOQL parametrizado, resumo por perfil/licença e exportação CSV).
+- publica tudo num **portal web** com login (Quartz + nginx + `oauth2-proxy`), com tema no estilo Lightning e identidade WallStorm;
+- executa **ações ao vivo via MCP** direto na tela do portal (aba **Ações**): **Analisar Saúde da Org** (Salesforce Security Health Check + resumo WallStorm Vault) e **Verificar usuários inativos há mais de X dias** (SOQL parametrizado, resumo por perfil/licença e exportação CSV).
 
 Tudo é **somente leitura** na org. Nenhum dado de negócio de registro é copiado: só metadados, contagens e consultas de governança.
 
@@ -52,8 +52,8 @@ flowchart LR
 Requisitos: Node.js 22+, [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli) e Git.
 
 ```bash
-git clone https://github.com/wallacefcarmo/sparkvault.git
-cd sparkvault/sync
+git clone https://github.com/wallacefcarmo/wallstorm-vault.git
+cd wallstorm-vault/sync
 npm ci
 npm test                      # gera notas de exemplo e testa a API MCP sem precisar de org
 sf org login web -a MinhaOrg  # entra na org (use -r https://test.salesforce.com para sandbox)
@@ -106,4 +106,9 @@ Contribuições são bem-vindas. Leia [CONTRIBUTING.md](CONTRIBUTING.md). Regra 
 
 ## Licença
 
-[MIT](LICENSE). Sparkvault não é afiliado à Salesforce nem ao Obsidian. Salesforce, Lightning e Apex são marcas da Salesforce, Inc.
+[MIT](LICENSE). WallStorm Vault não é afiliado à Salesforce nem ao Obsidian. Salesforce, Lightning e Apex são marcas da Salesforce, Inc.
+
+<p align="center">
+  <img src="docs/assets/wallstorm-avatar.png" alt="WallStorm" width="28" height="28" />
+  <sub>Suíte <strong>WallStorm</strong> · criado por <a href="https://github.com/wallacefcarmo">@wallacefcarmo</a></sub>
+</p>

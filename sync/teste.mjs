@@ -41,13 +41,13 @@ const rodarRaw = (script, ...args) =>
   spawnSync(process.execPath, [path.join(HERE, script), ...args], {
     cwd: HERE,
     encoding: 'utf8',
-    env: { ...process.env, SPARKVAULT_CONFIG: '.teste/config.yml' },
+    env: { ...process.env, WALLSTORM_CONFIG: '.teste/config.yml' },
   });
 const rodarComConfig = (cfgRel, script, ...args) =>
   spawnSync(process.execPath, [path.join(HERE, script), ...args], {
     cwd: HERE,
     encoding: 'utf8',
-    env: { ...process.env, SPARKVAULT_CONFIG: cfgRel },
+    env: { ...process.env, WALLSTORM_CONFIG: cfgRel },
   });
 const rodar = (script, ...args) => {
   const r = rodarRaw(script, ...args);
@@ -70,7 +70,7 @@ caso('generate conta os metadados de exemplo', () => {
 });
 caso('nota de objeto com campos, validacao e link para a nota manual', () => {
   const t = ler('vault/Org/Objetos/Opportunity (org).md');
-  assert.match(t, /gerado_por: sparkvault/);
+  assert.match(t, /gerado_por: wallstorm-vault/);
   assert.match(t, /Desconto__c/);
   assert.match(t, /Desconto_Maximo/);
   assert.match(t, /## No cofre[\s\S]*\[\[Objetos\/Opportunity\|/);
@@ -104,7 +104,7 @@ caso('publish copia Org/ para o cofre', () => {
 rodar('site.mjs');
 caso('site monta content/ com pagina inicial', () => {
   const idx = ler('site/content/index.md');
-  assert.match(idx, /title: Sparkvault/);
+  assert.match(idx, /title: WallStorm Vault/);
   assert.match(idx, /Aguardando análise/);
   assert.match(idx, /Faturas abertas no portal/);
   assert.ok(existe('site/content/Org/_Org.md'));
@@ -435,7 +435,7 @@ const subirApi = async (envExtra) => {
   const port = await portaLivre();
   const proc = spawn(process.execPath, [path.join(ROOT, 'site', 'api', 'server.mjs')], {
     cwd: path.join(ROOT, 'site', 'api'),
-    env: { ...process.env, API_HOST: '127.0.0.1', API_PORT: String(port), SF_ORG: '', MCP_URL: '', SPARKVAULT_API_DEMO: '0', ...envExtra },
+    env: { ...process.env, API_HOST: '127.0.0.1', API_PORT: String(port), SF_ORG: '', MCP_URL: '', WALLSTORM_API_DEMO: '0', ...envExtra },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
@@ -451,11 +451,11 @@ const subirApi = async (envExtra) => {
   throw new Error('Micro-backend site/api/server.mjs nao respondeu a tempo.');
 };
 
-await casoAsync('cliente MCP conecta em sparkvault-mcp.mjs (JSON-RPC 2.0 stdio) e executa tools', async () => {
+await casoAsync('cliente MCP conecta em wallstorm-mcp.mjs (JSON-RPC 2.0 stdio) e executa tools', async () => {
   const client = await createStdioMcpClient({
     command: process.execPath,
-    args: [path.join(ROOT, 'site', 'api', 'sparkvault-mcp.mjs')],
-    env: { SPARKVAULT_API_DEMO: '1', SF_ORG: 'ExemploDemo' },
+    args: [path.join(ROOT, 'site', 'api', 'wallstorm-mcp.mjs')],
+    env: { WALLSTORM_API_DEMO: '1', SF_ORG: 'ExemploDemo' },
   });
   try {
     const lista = await client.listTools();
@@ -480,7 +480,7 @@ await casoAsync('API de acoes falha fechada (503) quando sem configuracao', asyn
     assert.equal(st.habilitado, false);
     const r = await fetch(`${api.base}/api/acoes/healthcheck`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      headers: { 'Content-Type': 'application/json', 'X-WallStorm-Action': '1' },
       body: '{}',
     });
     assert.equal(r.status, 503);
@@ -490,19 +490,19 @@ await casoAsync('API de acoes falha fechada (503) quando sem configuracao', asyn
 });
 
 await casoAsync('API de acoes bloqueia CSRF (403) e valida dias (400)', async () => {
-  const api = await subirApi({ SPARKVAULT_API_DEMO: '1', SF_ORG: 'ExemploDemo' });
+  const api = await subirApi({ WALLSTORM_API_DEMO: '1', SF_ORG: 'ExemploDemo' });
   try {
     const semHeader = await fetch(`${api.base}/api/acoes/healthcheck`, { method: 'POST', body: '{}' });
     assert.equal(semHeader.status, 403);
     const diasInvalido = await fetch(`${api.base}/api/acoes/usuarios-inativos`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      headers: { 'Content-Type': 'application/json', 'X-WallStorm-Action': '1' },
       body: JSON.stringify({ dias: '30 OR 1=1' }),
     });
     assert.equal(diasInvalido.status, 400);
     const diasZero = await fetch(`${api.base}/api/acoes/usuarios-inativos`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      headers: { 'Content-Type': 'application/json', 'X-WallStorm-Action': '1' },
       body: JSON.stringify({ dias: 0 }),
     });
     assert.equal(diasZero.status, 400);
@@ -512,7 +512,7 @@ await casoAsync('API de acoes bloqueia CSRF (403) e valida dias (400)', async ()
 });
 
 await casoAsync('API de acoes executa healthcheck e usuarios inativos via MCP', async () => {
-  const api = await subirApi({ SPARKVAULT_API_DEMO: '1', SF_ORG: 'ExemploDemo' });
+  const api = await subirApi({ WALLSTORM_API_DEMO: '1', SF_ORG: 'ExemploDemo' });
   try {
     const st = await (await fetch(`${api.base}/api/status`)).json();
     assert.equal(st.habilitado, true);
@@ -520,18 +520,18 @@ await casoAsync('API de acoes executa healthcheck e usuarios inativos via MCP', 
 
     const hcRes = await fetch(`${api.base}/api/acoes/healthcheck`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      headers: { 'Content-Type': 'application/json', 'X-WallStorm-Action': '1' },
       body: JSON.stringify({}),
     });
     assert.equal(hcRes.status, 200);
     const hc = await hcRes.json();
     assert.equal(hc.securityHealthCheck.score, 82);
-    assert.ok(hc.sparkvault.limites.length > 0);
-    assert.equal(hc.sparkvault.codigo.coberturaOrg, 84);
+    assert.ok(hc.wallstorm.limites.length > 0);
+    assert.equal(hc.wallstorm.codigo.coberturaOrg, 84);
 
     const uRes = await fetch(`${api.base}/api/acoes/usuarios-inativos`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Sparkvault-Action': '1' },
+      headers: { 'Content-Type': 'application/json', 'X-WallStorm-Action': '1' },
       body: JSON.stringify({ dias: 30, incluirNuncaLogaram: true }),
     });
     assert.equal(uRes.status, 200);

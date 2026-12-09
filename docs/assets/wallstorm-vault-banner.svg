@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420">
+  <!-- WallStorm Vault Hero / Social Banner (README + GitHub Open Graph) -->
+  <defs>
+    <linearGradient id="hero-sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="45%" stop-color="#170e38"/>
+      <stop offset="82%" stop-color="#2b0d4c"/>
+      <stop offset="100%" stop-color="#3b1566"/>
+    </linearGradient>
+    <radialGradient id="hero-flash-1" cx="78%" cy="28%" r="42%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#7c3aed" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hero-flash-2" cx="18%" cy="82%" r="45%">
+      <stop offset="0%" stop-color="#0176d3" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#0176d3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hero-cloud-icon" x1="15%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#e9d5ff"/>
+      <stop offset="50%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+    <linearGradient id="hero-title-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e9d5ff"/>
+      <stop offset="55%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <filter id="bolt-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#e8b4ff" flood-opacity="0.9"/>
+      <feDropShadow dx="0" dy="0" stdDeviation="14" flood-color="#9f5cf6" flood-opacity="0.7"/>
+    </filter>
+    <path id="cloud-shape" d="M22 90a20 20 0 0 1 2-39.8A28 28 0 0 1 78 30a34 34 0 0 1 62 4 26 26 0 0 1 40 24 16 16 0 0 1-2 32z"/>
+  </defs>
+
+  <rect width="1200" height="420" rx="24" fill="url(#hero-sky)"/>
+  <rect width="1200" height="420" rx="24" fill="url(#hero-flash-1)"/>
+  <rect width="1200" height="420" rx="24" fill="url(#hero-flash-2)"/>
+
+  <!-- Background storm clouds -->
+  <use href="#cloud-shape" transform="translate(-40, 260) scale(2.1)" fill="#130a29" opacity="0.75"/>
+  <use href="#cloud-shape" transform="translate(830, -30) scale(2.0)" fill="#4c1d95" opacity="0.32"/>
+  <use href="#cloud-shape" transform="translate(890, 225) scale(1.9)" fill="#0f0924" opacity="0.82"/>
+  <use href="#cloud-shape" transform="translate(460, 295) scale(1.7)" fill="#180d36" opacity="0.65"/>
+
+  <!-- Electric lightning bolts on the right -->
+  <path d="M1015 35 L988 122 L1012 128 L972 208 L996 215 L962 302 M988 122 L958 150 M1012 128 L1042 158 M996 215 L1022 242"
+        fill="none" stroke="#fbf3ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#bolt-glow)" opacity="0.92"/>
+  <path d="M1098 78 L1082 132 L1098 136 L1074 188"
+        fill="none" stroke="#d8b4fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#bolt-glow)" opacity="0.6"/>
+
+  <!-- Subtle tech grid accent -->
+  <g stroke="#9f5cf6" stroke-opacity="0.08" stroke-width="1">
+    <line x1="0" y1="84" x2="1200" y2="84"/>
+    <line x1="0" y1="168" x2="1200" y2="168"/>
+    <line x1="0" y1="252" x2="1200" y2="252"/>
+    <line x1="0" y1="336" x2="1200" y2="336"/>
+  </g>
+
+  <!-- Main Icon -->
+  <g transform="translate(84, 114) scale(4.2)" filter="url(#bolt-glow)">
+    <path fill="url(#hero-cloud-icon)" d="M9.2 28.5A7.7 7.7 0 0 1 7.6 13.3a9.6 9.6 0 0 1 18-2.3 7.2 7.2 0 0 1-.9 17.5z"/>
+    <g fill="none" stroke="#f5edff" stroke-width="1.35" stroke-linecap="round" opacity=".92">
+      <path d="M14.2 12.6c-2.4-.9-4.9.5-5 3-1.6.8-1.9 3.3-.4 4.4-.5 2.3 1.6 4 3.9 3.3.7 1.4 2.4 1.5 3.3.8"/>
+      <path d="M11.3 17.3c1.2-.2 2.2.4 2.5 1.4M10.6 21.2c.6-.9 1.7-1.2 2.6-.8"/>
+      <path d="M18.6 12.4c2.5-.7 4.8.9 4.8 3.2 1.6.9 1.7 3.4.2 4.4.4 2.3-1.8 3.9-4 3.1-.6 1.2-1.9 1.5-2.9 1"/>
+      <path d="M21.4 16.9c-1.2-.1-2.1.6-2.3 1.6M22 21.1c-.7-.8-1.8-1-2.6-.6"/>
+    </g>
+    <path fill="#ffffff" d="M18.4 8.2 12.4 18h3.7l-2 8.8 6.5-10.6h-3.8z"/>
+  </g>
+
+  <!-- Wordmark + Product Surname Pill -->
+  <text x="268" y="196" font-family="'Segoe UI', 'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="68" font-weight="800" letter-spacing="4">
+    <tspan fill="#f8fafc">WALL</tspan><tspan fill="url(#hero-title-grad)">STORM</tspan>
+  </text>
+  <rect x="748" y="142" width="138" height="54" rx="12" fill="#7c3aed" stroke="#d8b4fe" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="817" y="178" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="25" font-weight="800" letter-spacing="3" fill="#ffffff">VAULT</text>
+
+  <!-- Subtitle -->
+  <text x="270" y="246" font-family="'Segoe UI', system-ui, sans-serif" font-size="23" font-weight="500" fill="#e2e8f0">
+    Transparência e documentação viva da sua org Salesforce
+  </text>
+  <text x="270" y="280" font-family="'Segoe UI', system-ui, sans-serif" font-size="18" fill="#94a3b8">
+    Cofre Obsidian · Portal Web Lightning · Ações Read-Only via MCP · Pronto para IA
+  </text>
+
+  <!-- Domain Pill -->
+  <rect x="270" y="312" width="320" height="36" rx="18" fill="#0b132b" fill-opacity="0.72" stroke="#9f5cf6" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="430" y="335" text-anchor="middle" font-family="'Cascadia Mono', Consolas, monospace" font-size="14" fill="#d8b4fe">
+    wallstorm.com.br  ·  wallstorm.dev
+  </text>
+</svg>

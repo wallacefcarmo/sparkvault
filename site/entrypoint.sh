@@ -20,7 +20,7 @@ fi
 # Se SFDX_AUTH_URL estiver definida e o sf CLI existir na imagem, autentica a org em tempo de boot
 # usando arquivo temporario 600 apagado logo em seguida.
 if [ -n "${SFDX_AUTH_URL:-}" ] && command -v sf >/dev/null 2>&1; then
-  export SF_ORG="${SF_ORG:-sparkvault-org}"
+  export SF_ORG="${SF_ORG:-wallstorm-org}"
   (umask 077 && printf '%s' "$SFDX_AUTH_URL" > /tmp/.sf-auth-url)
   if sf org login sfdx-url --sfdx-url-file /tmp/.sf-auth-url --alias "$SF_ORG" >/dev/null 2>&1; then
     echo "Salesforce CLI autenticado para acoes ao vivo (org: $SF_ORG)."
@@ -31,8 +31,8 @@ if [ -n "${SFDX_AUTH_URL:-}" ] && command -v sf >/dev/null 2>&1; then
 fi
 
 # Micro-backend MCP somente em 127.0.0.1:8081 (atras do nginx + oauth2-proxy).
-if [ -f /opt/sparkvault-api/server.mjs ] && command -v node >/dev/null 2>&1; then
-  node /opt/sparkvault-api/server.mjs &
+if [ -f /opt/wallstorm-api/server.mjs ] && command -v node >/dev/null 2>&1; then
+  node /opt/wallstorm-api/server.mjs &
 fi
 
 nginx
@@ -65,7 +65,7 @@ exec oauth2-proxy "$@" \
   --pass-user-headers=true \
   --custom-templates-dir=/etc/oauth2-proxy/templates \
   --prompt=select_account \
-  --cookie-name=__Host-sparkvault \
+  --cookie-name=__Host-wallstorm \
   --cookie-httponly=true \
   --cookie-secure=true \
   --cookie-samesite=lax \

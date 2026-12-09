@@ -1,13 +1,13 @@
 import { PageLayout, SharedLayout } from "./quartz/cfg"
 import * as Component from "./quartz/components"
 // Componentes proprios (pasta componentes/ deste repo, copiada pelo Dockerfile)
-import Topo from "./quartz/components/sparkvault/Topo"
-import Destaques from "./quartz/components/sparkvault/Destaques"
-import Titulo from "./quartz/components/sparkvault/Titulo"
-import Rodape from "./quartz/components/sparkvault/Rodape"
-import Paineis from "./quartz/components/sparkvault/Paineis"
-import Classificador from "./quartz/components/sparkvault/Classificador"
-import Acoes from "./quartz/components/sparkvault/Acoes"
+import Topo from "./quartz/components/wallstorm/Topo"
+import Destaques from "./quartz/components/wallstorm/Destaques"
+import Titulo from "./quartz/components/wallstorm/Titulo"
+import Rodape from "./quartz/components/wallstorm/Rodape"
+import Paineis from "./quartz/components/wallstorm/Paineis"
+import Classificador from "./quartz/components/wallstorm/Classificador"
+import Acoes from "./quartz/components/wallstorm/Acoes"
 
 // components shared across all pages
 export const sharedPageComponents: SharedLayout = {

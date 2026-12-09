@@ -1,6 +1,6 @@
 {
   "packageDirectories": [{ "path": "force-app", "default": true }],
-  "name": "sparkvault-retrieve",
+  "name": "wallstorm-vault-retrieve",
   "namespace": "",
   "sourceApiVersion": "62.0"
 }

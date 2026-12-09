@@ -237,7 +237,7 @@ function frontmatter(obj) {
     if (Array.isArray(v)) lines.push(`${k}: [${v.map(yamlStr).join(', ')}]`);
     else lines.push(`${k}: ${typeof v === 'string' ? yamlStr(v) : v}`);
   }
-  lines.push('gerado_por: sparkvault', '---', '');
+  lines.push('gerado_por: wallstorm-vault', '---', '');
   return lines.join('\n');
 }
 
@@ -868,7 +868,7 @@ if (uso) {
 }
 notes['_Org.md'] =
   frontmatter({ tipo: 'indice', org: cfg.org, tags: ['org/indice'] }) +
-  `# Org ${cfg.org}\n\n> Pasta gerada automaticamente pelo Sparkvault. **Nao editar a mao** - suas notas vao em \`Ideias/\`.\n\n` +
+  `# Org ${cfg.org}\n\n> Pasta gerada automaticamente pelo WallStorm Vault. **Nao editar a mao** - suas notas vao em \`Ideias/\`.\n\n` +
   `Ultima sincronizacao: ${stamp} UTC · [[Changelog]]` + (uso ? ` · [[Org/Uso da Org|Uso em produção]]` : '') + `\n\n` +
   `| Tipo | Qtde |\n|---|---|\n` +
   `| [[Org/${DIRS.obj}/_${DIRS.obj}\\|Objetos]] | ${Object.keys(objects).length} |\n` +
@@ -914,11 +914,11 @@ const prevOrg = fs.existsSync(orgFile) ? fs.readFileSync(orgFile, 'utf8').trim()
 const trocouOrg = Boolean(prev && prevOrg && prevOrg !== cfg.org);
 const curr = Object.fromEntries(Object.entries(notes).map(([k, v]) => [k, hash(v)]));
 
-const MARCA = 'gerado_por: sparkvault';
+const MARCA = 'gerado_por: wallstorm-vault';
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).length) {
   const idx = path.join(OUT, '_Org.md');
   if (!fs.existsSync(idx) || !fs.readFileSync(idx, 'utf8').includes(MARCA)) {
-    throw new Error(`${OUT} existe e nao foi criada pelo Sparkvault. Geracao abortada para nao apagar notas.`);
+    throw new Error(`${OUT} existe e nao foi criada pelo WallStorm Vault. Geracao abortada para nao apagar notas.`);
   }
 }
 fs.rmSync(OUT, { recursive: true, force: true });

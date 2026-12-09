@@ -1,10 +1,10 @@
 // Cliente MCP (Model Context Protocol, JSON-RPC 2.0) sem dependencias externas.
-// Suporta transporte stdio (ex.: @salesforce/mcp ou site/api/sparkvault-mcp.mjs) e Streamable HTTP.
+// Suporta transporte stdio (ex.: @salesforce/mcp ou site/api/wallstorm-mcp.mjs) e Streamable HTTP.
 import { spawn } from 'node:child_process';
 import readline from 'node:readline';
 
 const PROTOCOL_VERSION = '2024-11-05';
-const CLIENT_INFO = { name: 'sparkvault-portal', version: '0.1.0' };
+const CLIENT_INFO = { name: 'wallstorm-vault-portal', version: '0.1.0' };
 const IS_WIN = process.platform === 'win32';
 
 const quoteWinCmd = (a) => {

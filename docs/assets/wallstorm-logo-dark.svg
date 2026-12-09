@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" width="420" height="96">
+  <!-- WallStorm Horizontal Lockup (Dark Mode) -->
+  <defs>
+    <linearGradient id="ws-dark-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="100%" stop-color="#1d0a34"/>
+    </linearGradient>
+    <linearGradient id="ws-cloud-d" x1="15%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#e9d5ff"/>
+      <stop offset="50%" stop-color="#9f5cf6"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+    <linearGradient id="ws-storm-txt" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d8b4fe"/>
+      <stop offset="55%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="420" height="96" rx="16" fill="url(#ws-dark-bg)"/>
+  <g transform="translate(22, 16) scale(1.9)">
+    <path fill="url(#ws-cloud-d)" d="M9.2 28.5A7.7 7.7 0 0 1 7.6 13.3a9.6 9.6 0 0 1 18-2.3 7.2 7.2 0 0 1-.9 17.5z"/>
+    <g fill="none" stroke="#f5edff" stroke-width="1.4" stroke-linecap="round" opacity=".9">
+      <path d="M14.2 12.6c-2.4-.9-4.9.5-5 3-1.6.8-1.9 3.3-.4 4.4-.5 2.3 1.6 4 3.9 3.3.7 1.4 2.4 1.5 3.3.8"/>
+      <path d="M11.3 17.3c1.2-.2 2.2.4 2.5 1.4M10.6 21.2c.6-.9 1.7-1.2 2.6-.8"/>
+      <path d="M18.6 12.4c2.5-.7 4.8.9 4.8 3.2 1.6.9 1.7 3.4.2 4.4.4 2.3-1.8 3.9-4 3.1-.6 1.2-1.9 1.5-2.9 1"/>
+      <path d="M21.4 16.9c-1.2-.1-2.1.6-2.3 1.6M22 21.1c-.7-.8-1.8-1-2.6-.6"/>
+    </g>
+    <path fill="#ffffff" d="M18.4 8.2 12.4 18h3.7l-2 8.8 6.5-10.6h-3.8z"/>
+  </g>
+  <text x="106" y="61" font-family="'Segoe UI', 'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="38" font-weight="800" letter-spacing="2.5">
+    <tspan fill="#f8fafc">WALL</tspan><tspan fill="url(#ws-storm-txt)">STORM</tspan>
+  </text>
+</svg>

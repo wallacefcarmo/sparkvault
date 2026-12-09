@@ -15,12 +15,12 @@ if (!fs.existsSync(cfg.cofreDestino)) throw new Error(`cofreDestino nao encontra
 
 const SRC = path.join(VAULT, 'Org');
 const DST = path.join(cfg.cofreDestino, 'Org');
-const MARCA = 'gerado_por: sparkvault';
+const MARCA = 'gerado_por: wallstorm-vault';
 
 if (fs.existsSync(DST)) {
   const idx = path.join(DST, '_Org.md');
   if (!fs.existsSync(idx) || !fs.readFileSync(idx, 'utf8').includes(MARCA)) {
-    throw new Error(`${DST} existe e nao foi criada pelo Sparkvault. Publicacao abortada para nao apagar notas.`);
+    throw new Error(`${DST} existe e nao foi criada pelo WallStorm Vault. Publicacao abortada para nao apagar notas.`);
   }
 }
 

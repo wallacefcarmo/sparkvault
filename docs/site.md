@@ -2,7 +2,7 @@
 
 Publica o cofre e a pasta `Org/` num site com login. Ele usa o [Quartz](https://quartz.jzhao.xyz) v4.5.2 para gerar o HTML. O nginx serve o site atrás do [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/), com login Microsoft Entra ID. Tudo roda num container só.
 
-O tema segue o estilo Lightning (azul, claro e escuro, fonte do sistema). A marca é roxa: um cérebro numa nuvem, partido por um raio.
+O tema segue o estilo Lightning com identidade **WallStorm** (Storm Navy / Deep Lightning e Volt Violet, claro e escuro, fonte do sistema). A marca traz uma nuvem carregada com raio elétrico.
 
 ## Como funciona
 
@@ -33,16 +33,16 @@ git add -A
 git commit -m "site"
 ```
 
-Crie o repositório privado no GitHub (ou outro Git) e faça o push. Para trazer melhorias do Sparkvault depois, copie de novo os arquivos de `site/`.
+Crie o repositório privado no GitHub (ou outro Git) e faça o push. Para trazer melhorias do WallStorm Vault depois, copie de novo os arquivos de `site/`.
 
 ### 2. Config
 
-No `config.yml` do Sparkvault:
+No `config.yml` do WallStorm Vault:
 
 ```yaml
 site:
   dir: ../meu-site
-  titulo: Sparkvault
+  titulo: WallStorm Vault
   pastasCofre: [Ideias, Projetos, Sistemas, Objetos]
   notasCofre: ["Início.md", "Mapa de Integrações.md"]
   publicar: false
@@ -57,7 +57,7 @@ npm run site
 
 Veja `../meu-site/content`. Quando estiver bom, rode `npm run site:push` ou ligue `publicar: true` para enviar a cada sync.
 
-O push só acontece se `site.dir` for um repositório Git próprio. Uma pasta dentro do repositório do Sparkvault é recusada.
+O push só acontece se `site.dir` for um repositório Git próprio. Uma pasta dentro do repositório do WallStorm Vault é recusada.
 
 ### 3. Login (Microsoft Entra ID)
 
@@ -110,15 +110,15 @@ Sem variáveis, deve responder 503. Isso confirma que o site falha fechado.
 
 A aba **Ações** (`/Acoes`) traz dois botões somente-leitura executados sob demanda atrás do login Entra ID:
 
-1. **Analisar Saúde da Org:** executa via MCP o **Salesforce Security Health Check** (score 0–100% e riscos via Tooling API) como resumo executivo junto aos indicadores ao vivo do Sparkvault (limites, automação, cobertura Apex, jobs com falha em 7 dias e licenças).
+1. **Analisar Saúde da Org:** executa via MCP o **Salesforce Security Health Check** (score 0–100% e riscos via Tooling API) como resumo executivo junto aos indicadores ao vivo do WallStorm Vault (limites, automação, cobertura Apex, jobs com falha em 7 dias e licenças).
 2. **Verificar usuários inativos:** consulta SOQL parametrizada (`dias` inteiro de 1 a 3650 + opção de incluir quem nunca entrou), com resumo clicável por perfil/licença, busca na tabela e exportação CSV segura.
 
 Como ativar:
 - O micro-backend (`site/api/server.mjs`) roda apenas em `127.0.0.1:8081`, atrás do `nginx` e do `oauth2-proxy`. Sem configuração, falha fechado (o portal continua 100% estático).
-- **Com `sf` CLI no container:** construa a imagem com `--build-arg INSTALL_SF_CLI=true` e informe `SF_ORG` + `SFDX_AUTH_URL` (secret somente leitura) nas variáveis do host.
+- **Com `sf` CLI no container:** construa a imagem com `--build-arg INSTALL_SF_CLI=true` e informe `SF_ORG` + `SFDX_AUTH_URL` (secret somente leitura) nas variáveis do host (provedor padrão `MCP_PROVIDER=wallstorm`).
 - **Com `@salesforce/mcp` oficial:** defina `MCP_PROVIDER=salesforce` (usa apenas ferramentas de leitura: `run_soql_query`, `list_all_orgs`, `get_username`).
 - **Com servidor MCP externo (sidecar):** defina `MCP_URL` (Streamable HTTP).
-- **Preview/demo sem org:** defina `SPARKVAULT_API_DEMO=1` para testar a interface com dados fictícios.
+- **Preview/demo sem org:** defina `WALLSTORM_API_DEMO=1` para testar a interface com dados fictícios.
 
 ## Personalizar
 

@@ -1,6 +1,6 @@
 import { QuartzConfig } from "./quartz/cfg"
 import * as Plugin from "./quartz/plugins"
-import { TituloDoCorpo } from "./quartz/components/sparkvault/Titulo"
+import { TituloDoCorpo } from "./quartz/components/wallstorm/Titulo"
 
 /**
  * Quartz 4 Configuration
@@ -9,7 +9,7 @@ import { TituloDoCorpo } from "./quartz/components/sparkvault/Titulo"
  */
 const config: QuartzConfig = {
   configuration: {
-    pageTitle: "Sparkvault",
+    pageTitle: "WallStorm Vault",
     pageTitleSuffix: "",
     enableSPA: true,
     enablePopovers: true,
@@ -17,10 +17,10 @@ const config: QuartzConfig = {
     analytics: null,
     locale: "pt-BR",
     // dominio publico do site, usado em sitemap/RSS
-    baseUrl: process.env.SITE_HOST ?? "sparkvault.local",
+    baseUrl: process.env.SITE_HOST ?? "wallstorm-vault.local",
     ignorePatterns: ["private", "templates", ".obsidian"],
     defaultDateType: "modified",
-    // Identidade Sparkvault (violeta eletrico + tempestade). Fonte do sistema, sem Google Fonts.
+    // Identidade WallStorm Vault (Storm Navy + Volt Violet). Fonte do sistema, sem Google Fonts.
     // Tokens extras e desenho dos componentes: estilo/custom.scss.
     theme: {
       fontOrigin: "local",
@@ -32,26 +32,26 @@ const config: QuartzConfig = {
       },
       colors: {
         lightMode: {
-          light: "#f6f5fa",
-          lightgray: "#dfd9ec",
-          gray: "#6c6482",
-          darkgray: "#433d54",
-          dark: "#1a1626",
-          secondary: "#6d28d9",
-          tertiary: "#531bb0",
-          highlight: "rgba(109, 40, 217, 0.1)",
-          textHighlight: "#fde04780",
+          light: "#f6f7fb",
+          lightgray: "#dce1ef",
+          gray: "#5a637d",
+          darkgray: "#2a324b",
+          dark: "#0b132b",
+          secondary: "#7c3aed",
+          tertiary: "#032d60",
+          highlight: "rgba(124, 58, 237, 0.1)",
+          textHighlight: "#d8b4fe66",
         },
         darkMode: {
-          light: "#0f0b1a",
-          lightgray: "#30284c",
-          gray: "#8c81ab",
-          darkgray: "#c6bddb",
-          dark: "#f1edfb",
-          secondary: "#b692fc",
-          tertiary: "#d5bfff",
-          highlight: "rgba(182, 146, 252, 0.14)",
-          textHighlight: "#a1620780",
+          light: "#0b132b",
+          lightgray: "#2a3154",
+          gray: "#8f98b8",
+          darkgray: "#cfd6ec",
+          dark: "#f4f6fc",
+          secondary: "#b486fc",
+          tertiary: "#d8b4fe",
+          highlight: "rgba(159, 92, 246, 0.16)",
+          textHighlight: "#7c3aed66",
         },
       },
     },
