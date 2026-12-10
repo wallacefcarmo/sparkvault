@@ -10,6 +10,9 @@ WORKDIR /quartz
 RUN git clone --depth 1 --branch ${QUARTZ_VERSION} https://github.com/jackyzha0/quartz.git . \
     && rm -rf .git content \
     && npm ci --no-audit --no-fund
+# Enderecos padronizados: minusculas, sem acento, um hifen (ex.: /org/saude); ver slug.mjs
+COPY slug.mjs ./
+RUN node slug.mjs
 COPY quartz.config.ts quartz.layout.ts ./
 # Tema (estilo Lightning + identidade WallStorm) e componentes proprios (topo, destaques)
 COPY estilo/custom.scss ./quartz/styles/custom.scss

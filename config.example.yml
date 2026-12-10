@@ -69,5 +69,9 @@ site:
   # Nome exibido no site (explorer, titulo e links), sem renomear a nota no cofre
   titulos: {}
   #  "Guia do time.md": "Como usar"
+  # Endereco curto no site, sem renomear a nota (Org/_Org, Saude e Uso ja tem: org/visao-geral, org/saude, org/uso).
+  # O resto o build padroniza: minusculas, sem acento, um hifen (site/slug.mjs).
+  slugs: {}
+  #  "Guia do time.md": guia
   # Commit + push do repo do site ao fim de cada sync
   publicar: false

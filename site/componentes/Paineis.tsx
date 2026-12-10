@@ -11,9 +11,9 @@ import { TOM } from "./status"
 // slug -> modo. "cards": cartoes + secoes; "linha": so secoes (a primeira aberta).
 const PAGINAS: Record<string, "cards" | "linha"> = {
   index: "cards",
-  "Org/Saúde-da-Org": "cards",
-  "Org/Uso-da-Org": "cards",
-  "Org/Changelog": "linha",
+  "org/saude": "cards",
+  "org/uso": "cards",
+  "org/changelog": "linha",
 }
 
 const SCRIPT = `

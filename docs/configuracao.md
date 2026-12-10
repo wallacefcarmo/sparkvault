@@ -61,6 +61,10 @@ Trocar `org` é seguro. O primeiro sync depois da troca grava um marco "Troca de
 | `site.descricao` | texto padrão | Primeira frase da página inicial |
 | `site.pastasCofre` | `[]` | Pastas do cofre que vão para o site, além de `Org/` |
 | `site.notasCofre` | `[]` | Notas avulsas da raiz do cofre que vão para o site |
+| `site.titulos` | `{}` | Nome exibido no site, sem renomear a nota (`"Guia do time.md": "Como usar"`) |
+| `site.slugs` | `{}` | Endereço curto no site, sem renomear a nota (`"Guia do time.md": guia`). `Org/_Org`, `Saúde da Org` e `Uso da Org` já saem como `org/visao-geral`, `org/saude` e `org/uso` |
 | `site.publicar` | `false` | Commit e push do repositório do site no fim de cada sync |
+
+Endereços do site: o build padroniza todos (minúsculas, sem acento, um hífen entre palavras; `site/slug.mjs`). Links antigos com maiúsculas ou acentos chegam ao endereço novo pela página 404.
 
 `site.dir` precisa ser um repositório Git **próprio e privado** para o push. Detalhes em [site.md](site.md).

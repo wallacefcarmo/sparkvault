@@ -107,7 +107,7 @@ caso('site monta content/ com pagina inicial', () => {
   assert.match(idx, /title: WallStorm Vault/);
   assert.match(idx, /Aguardando análise/);
   assert.match(idx, /Faturas abertas no portal/);
-  assert.ok(existe('site/content/Org/_Org.md'));
+  assert.ok(existe('site/content/Org/visao-geral.md')); // endereco curto padrao de Org/_Org
   assert.ok(existe('site/content/Ideias/Aviso de desconto alto no celular.md'));
 });
 caso('site nao leva Templates nem _Agente', () => {
@@ -306,8 +306,9 @@ caso('site.mjs publica Uso e Saúde mas NAO copia Acesso (restrito).md para site
   assert.ok(existe('cofre/Org/Uso da Org.md'));
   assert.ok(existe('cofre/Org/Saúde da Org.md'));
   assert.ok(existe('cofre/Org/Acesso (restrito).md'));
-  assert.ok(existe('site/content/Org/Uso da Org.md'));
-  assert.ok(existe('site/content/Org/Saúde da Org.md'));
+  assert.ok(existe('site/content/Org/uso.md'));
+  assert.ok(existe('site/content/Org/saude.md'));
+  assert.ok(!existe('site/content/Org/Saúde da Org.md'));
   assert.ok(!existe('site/content/Org/Acesso (restrito).md'), 'Acesso (restrito).md nunca deve ir para site/content/');
 });
 
@@ -408,8 +409,9 @@ caso('index.md inclui link para Saude da org quando presente e usa Guia do cofre
   const idx = ler('site/content/index.md');
   assert.match(idx, /\[\[Início\|Guia do cofre\]\]/);
   assert.doesNotMatch(idx, /\[\[Início\]\]/);
-  assert.match(idx, /\[\[Org\/Saúde da Org\|Saúde da org\]\]/);
-  assert.match(idx, /\[\[Org\/Uso da Org\|Uso da org\]\]/);
+  assert.match(idx, /\[\[Org\/saude\|Saúde da org\]\]/);
+  assert.match(idx, /\[\[Org\/uso\|Uso da org\]\]/);
+  assert.match(idx, /\[\[Org\/visao-geral\|Org Salesforce\]\]/);
   assert.match(idx, /\[\[Acoes\|Ações ao vivo\]\]/);
   assert.ok(existe('site/content/Acoes.md'));
 });
@@ -512,6 +514,46 @@ caso('index.md inclui link para Saude da org quando presente e usa Guia do cofre
     assert.equal(g(siteGit, 'rev-list', '--count', '@{u}..HEAD'), '0');
   });
 }
+
+// ---- enderecos: site.slugs e o ajuste do Quartz (site/slug.mjs)
+caso('site.slugs: nota ganha endereco curto, links apontam para ele e mantem o texto', () => {
+  assert.match(ler('site/content/Org/saude.md'), /^---\ntitle: "Saúde da Org"/);
+  const todos = [];
+  const w = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) w(p);
+      else if (p.endsWith('.md')) todos.push(fs.readFileSync(p, 'utf8'));
+    }
+  };
+  w(path.join(T, 'site/content'));
+  const txt = todos.join('\n');
+  assert.doesNotMatch(txt, /\[\[(Org\/)?(Saúde da Org|Uso da Org|_Org)[\]|#\\]/);
+});
+caso('slug.mjs: sluggify em minusculas, sem acento e um hifen; idempotente', () => {
+  const q = path.join(T, 'quartz-falso');
+  fs.mkdirSync(path.join(q, 'quartz/util'), { recursive: true });
+  fs.mkdirSync(path.join(q, 'quartz/plugins/emitters'), { recursive: true });
+  fs.writeFileSync(
+    path.join(q, 'quartz/util/path.ts'),
+    'function sluggify(s: string): string {\n  return s\n    .split("/")\n    .join("/")\n}\n\nexport const x = 1\n',
+  );
+  fs.writeFileSync(
+    path.join(q, 'quartz/plugins/emitters/folderPage.tsx'),
+    'const a = {\n          title: `${i18n(locale).pages.folderContent.folder}: ${folder}`,\n}\n',
+  );
+  const roda = () => spawnSync(process.execPath, [path.join(ROOT, 'site/slug.mjs'), q], { encoding: 'utf8' });
+  assert.equal(roda().status, 0);
+  const pathTs = fs.readFileSync(path.join(q, 'quartz/util/path.ts'), 'utf8');
+  const corpo = pathTs.match(/function sluggify[\s\S]*?\n\}\n/)[0].replace(/: string/g, '');
+  const sluggify = new Function(`${corpo}; return sluggify`)();
+  assert.equal(sluggify('Guia do time - Vendas'), 'guia-do-time-vendas');
+  assert.equal(sluggify('Org/Saúde da Org'), 'org/saude-da-org');
+  assert.equal(sluggify('Objetos/Pedido__c (org)'), 'objetos/pedido__c-org');
+  assert.match(pathTs, /export const x = 1/);
+  assert.equal(roda().status, 0);
+  assert.equal((fs.readFileSync(path.join(q, 'quartz/plugins/emitters/folderPage.tsx'), 'utf8').match(/function nomeDaPasta/g) ?? []).length, 1);
+});
 
 // ---------- testes do servidor MCP e micro-backend HTTP de acoes ao vivo ----------
 const casoAsync = async (nome, fn) => {

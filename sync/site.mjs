@@ -138,6 +138,50 @@ for (const [arq, titulo] of Object.entries(S.titulos ?? {})) {
   }
 }
 
+// ---------- endereco curto no site (site.slugs: "nota.md": "pasta/nome") ----------
+// Grava a nota com outro nome so no site, sem renomear no cofre. Os links [[nota]] passam a apontar
+// para o nome novo e mantem o texto que aparecia. As notas geradas da Org tem nome curto por padrao
+// (as abas do site apontam para eles). O resto dos enderecos o Quartz padroniza no build
+// (minusculas, sem acento, um hifen: site/slug.mjs).
+const SLUGS_PADRAO = { 'Org/_Org.md': 'Org/visao-geral', 'Org/Saúde da Org.md': 'Org/saude', 'Org/Uso da Org.md': 'Org/uso' };
+const nomeOriginal = new Map(); // rel novo -> nome que aparece (sem extensao)
+const renomeado = new Map(); // rel original -> rel novo
+for (const [arq, destino] of Object.entries({ ...SLUGS_PADRAO, ...(S.slugs ?? {}) })) {
+  const rel = path.normalize(String(arq));
+  const novo = path.normalize(`${String(destino).replace(/\.md$/i, '')}.md`);
+  if (!want.has(rel) || !ehMd(rel)) continue;
+  if (!dentroDe(SITE, path.join(OUT, novo)) || want.has(novo)) {
+    console.warn(`Site: endereco curto ignorado para ${arq}: ${destino}`);
+    continue;
+  }
+  const nome = path.basename(rel, path.extname(rel));
+  let txt = want.get(rel).toString('utf8');
+  if (!/^---\r?\n[\s\S]*?^title:/m.test(txt.split(/\r?\n---/)[0])) {
+    txt = /^---\r?\n/.test(txt) ? txt.replace(/^---\r?\n/, () => `---\ntitle: "${nome}"\n`) : `---\ntitle: "${nome}"\n---\n${txt}`;
+  }
+  want.delete(rel);
+  want.set(novo, Buffer.from(txt, 'utf8'));
+  if (mtimes.has(rel)) mtimes.set(novo, mtimes.get(rel));
+  nomeOriginal.set(novo, nome);
+  renomeado.set(rel, novo);
+  const alvoNovo = novo.replace(/\\/g, '/').replace(/\.md$/i, '');
+  const alvos = [...new Set([rel.replace(/\\/g, '/').replace(/\.md$/i, ''), nome])].map(escRe).join('|');
+  const link = new RegExp(`\\[\\[(${alvos})(#[^\\]|\\\\]*)?(\\\\?\\|[^\\]]*)?\\]\\]`, 'g');
+  for (const [r, b] of want) {
+    if (!ehMd(r)) continue;
+    const antes = b.toString('utf8');
+    const depois = antes
+      .split('\n')
+      .map((l) =>
+        l.replace(link, (_, alvo, anc = '', apelido) =>
+          apelido ? `[[${alvoNovo}${anc}${apelido}]]` : `[[${alvoNovo}${anc}${/^\s*\|/.test(l) ? '\\|' : '|'}${path.basename(alvo)}]]`,
+        ),
+      )
+      .join('\n');
+    if (depois !== antes) want.set(r, Buffer.from(depois, 'utf8'));
+  }
+}
+
 // ---------- trava contra segredos ----------
 const suspeitos = [...want].filter(([r, b]) => ehTexto(r) && SEGREDO.some((re) => re.test(b.toString('utf8')))).map(([r]) => r);
 if (suspeitos.length) {
@@ -178,7 +222,7 @@ const norm = (s) =>
     .trim();
 const notas = [...want]
   .filter(([r]) => /\.md$/i.test(r))
-  .map(([r, b]) => ({ rel: r.replace(/\\/g, '/'), nome: path.basename(r, path.extname(r)), fm: fm(b), mtime: mtimes.get(r) }));
+  .map(([r, b]) => ({ rel: r.replace(/\\/g, '/'), nome: nomeOriginal.get(r) ?? path.basename(r, path.extname(r)), fm: fm(b), mtime: mtimes.get(r) }));
 const lk = (n) => `[[${n.rel.replace(/\.md$/i, '')}\\|${esc(n.nome.replace(/\|/g, '\\|'))}]]`;
 const textoLimpo = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? '')).replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1').replace(/\r?\n/g, ' ');
 const cel = (v) => esc(textoLimpo(v).replace(/\|/g, '\\|'));
@@ -281,12 +325,17 @@ const kpis =
   kpi(projetos.filter((n) => ativo(n.fm.status)).length, 'Projetos em andamento', 'projetos-por-status', '') +
   kpi(emProducao.length, 'Projetos em produção', 'projetos-por-status', 'resolvido') +
   '</div>';
+// Link para uma nota pelo nome no cofre, ja com o endereco curto de site.slugs (ou null se nao existe)
+const linkNota = (rel, texto) => {
+  const r = renomeado.get(path.normalize(rel)) ?? path.normalize(rel);
+  return want.has(r) && `[[${r.replace(/\\/g, '/').replace(/\.md$/i, '')}|${texto}]]`;
+};
 const nav = [
   want.has('Início.md') && '[[Início|Guia do cofre]]',
   want.has('Mapa de Integrações.md') && '[[Mapa de Integrações]]',
-  want.has(path.join('Org', '_Org.md')) && '[[Org/_Org|Org Salesforce]]',
-  want.has(path.join('Org', 'Uso da Org.md')) && '[[Org/Uso da Org|Uso da org]]',
-  want.has(path.join('Org', 'Saúde da Org.md')) && '[[Org/Saúde da Org|Saúde da org]]',
+  linkNota('Org/_Org.md', 'Org Salesforce'),
+  linkNota('Org/Uso da Org.md', 'Uso da org'),
+  linkNota('Org/Saúde da Org.md', 'Saúde da org'),
   want.has(path.join('Org', 'Changelog.md')) && '[[Org/Changelog|Mudanças na org]]',
   '[[Acoes|Ações ao vivo]]',
 ].filter(Boolean);

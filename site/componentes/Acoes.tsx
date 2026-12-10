@@ -1,5 +1,5 @@
 // Acoes ao vivo na org Salesforce via micro-backend MCP (/api/*).
-// Renderiza o painel completo na pagina /Acoes (com "Analisar Saude da Org" e "Usuarios inativos")
+// Renderiza o painel completo na pagina /acoes (com "Analisar Saude da Org" e "Usuarios inativos")
 // e um atalho discreto nas paginas de Saude e Uso.
 // Todo conteudo retornado pela API e montado com textContent/DOM (sem innerHTML com dados da org).
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "../types"
@@ -286,7 +286,7 @@ const SCRIPT = `
       if (temSaude) {
         const rod = el("p", "acao-link-nota")
         const a = el("a", "internal", "Abrir relatório completo de Saúde da Org (campos sem dado e histórico) →")
-        a.href = raiz + "/Org/Saúde-da-Org"
+        a.href = raiz + "/org/saude"
         rod.appendChild(a)
         outHealth.appendChild(rod)
       }
@@ -509,20 +509,20 @@ export default (() => {
     const slugs = new Set(allFiles.map((f) => f.slug ?? ""))
 
     // Atalho rapido nas paginas estaticas de Saude e Uso para abrir o painel ao vivo
-    if ((slug === "Org/Saúde-da-Org" || slug === "Org/Uso-da-Org") && slugs.has("Acoes")) {
+    if ((slug === "org/saude" || slug === "org/uso") && slugs.has("acoes")) {
       return (
         <div class="acao-atalho">
           <span>Quer consultar os números em tempo real direto na org via MCP?</span>
-          <a class="internal acao-atalho-link" href={`${raiz}/Acoes`}>
+          <a class="internal acao-atalho-link" href={`${raiz}/acoes`}>
             Abrir Ações ao vivo →
           </a>
         </div>
       )
     }
 
-    if (slug !== "Acoes") return null
+    if (slug !== "acoes") return null
 
-    const temSaude = slugs.has("Org/Saúde-da-Org") ? "1" : "0"
+    const temSaude = slugs.has("org/saude") ? "1" : "0"
     return (
       <section class="acoes-painel" data-raiz={raiz} data-tem-saude={temSaude} aria-label="Ações ao vivo na org Salesforce">
         <div class="acoes-status" aria-live="polite">

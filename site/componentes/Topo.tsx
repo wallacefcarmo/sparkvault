@@ -11,28 +11,28 @@ type Aba = { rotulo: string; destino: string; ativa: (slug: string) => boolean; 
 
 const ABAS: Aba[] = [
   { rotulo: "Início", destino: "", ativa: (s) => s === "index" },
-  { rotulo: "Ideias", destino: "Ideias/", ativa: (s) => s.startsWith("Ideias/"), opcional: true },
-  { rotulo: "Projetos", destino: "Projetos/", ativa: (s) => s.startsWith("Projetos/"), opcional: true },
-  { rotulo: "Sistemas", destino: "Sistemas/", ativa: (s) => s.startsWith("Sistemas/"), opcional: true },
+  { rotulo: "Ideias", destino: "ideias/", ativa: (s) => s.startsWith("ideias/"), opcional: true },
+  { rotulo: "Projetos", destino: "projetos/", ativa: (s) => s.startsWith("projetos/"), opcional: true },
+  { rotulo: "Sistemas", destino: "sistemas/", ativa: (s) => s.startsWith("sistemas/"), opcional: true },
   {
     rotulo: "Integrações",
-    destino: "Mapa-de-Integrações",
-    ativa: (s) => s === "Mapa-de-Integrações",
+    destino: "mapa-de-integracoes",
+    ativa: (s) => s === "mapa-de-integracoes",
     opcional: true,
   },
   {
     rotulo: "Org Salesforce",
-    destino: "Org/_Org",
+    destino: "org/visao-geral",
     ativa: (s) =>
-      s.startsWith("Org/") &&
-      s !== "Org/Changelog" &&
-      s !== "Org/Uso-da-Org" &&
-      s !== "Org/Saúde-da-Org",
+      s.startsWith("org/") &&
+      s !== "org/changelog" &&
+      s !== "org/uso" &&
+      s !== "org/saude",
   },
-  { rotulo: "Saúde", destino: "Org/Saúde-da-Org", ativa: (s) => s === "Org/Saúde-da-Org", opcional: true },
-  { rotulo: "Uso", destino: "Org/Uso-da-Org", ativa: (s) => s === "Org/Uso-da-Org", opcional: true },
-  { rotulo: "Mudanças", destino: "Org/Changelog", ativa: (s) => s === "Org/Changelog", opcional: true },
-  { rotulo: "Ações", destino: "Acoes", ativa: (s) => s === "Acoes", opcional: true },
+  { rotulo: "Saúde", destino: "org/saude", ativa: (s) => s === "org/saude", opcional: true },
+  { rotulo: "Uso", destino: "org/uso", ativa: (s) => s === "org/uso", opcional: true },
+  { rotulo: "Mudanças", destino: "org/changelog", ativa: (s) => s === "org/changelog", opcional: true },
+  { rotulo: "Ações", destino: "acoes", ativa: (s) => s === "acoes", opcional: true },
 ]
 
 // O Explorer do Quartz chama scrollIntoView na nota ativa, o que rola tambem a janela e esconde o
