@@ -65,6 +65,8 @@ Nunca editar Org/. Não excluir nem mover notas. Não gravar segredos nem dados 
 
 Depois é só pedir: "registra essa ideia: ..." ou "isso já existe na org?".
 
+O plugin `plugin/wallstorm-vault` traz a skill `cofre-de-ideias` com esse padrão pronto. Quem não tem o cofre no computador pode usar o [modo Git](modo-git.md): baixa o cofre pelo repositório do site e envia as ideias por push.
+
 ### Consultar a org ao vivo (opcional)
 
 O servidor MCP oficial da Salesforce (`@salesforce/mcp`) deixa o agente rodar SOQL. Limite as ferramentas a consulta e fixe a versão. Exemplo de `.mcp.json`:

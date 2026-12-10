@@ -62,8 +62,12 @@ site:
   dir: ""
   titulo: WallStorm Vault
   descricao: Ideias do time ligadas à documentação viva da org Salesforce
-  # Pastas e notas do cofre que vao para o site, alem de Org/
-  pastasCofre: [Ideias, Projetos, Sistemas, Objetos]
+  # Pastas e notas do cofre que vao para o site, alem de Org/.
+  # _Agente e Templates vao no repo para quem usa o modo Git (docs/modo-git.md); o Quartz nao publica.
+  pastasCofre: [Ideias, Projetos, Sistemas, Objetos, _Agente, Templates]
   notasCofre: ["Início.md", "Mapa de Integrações.md"]
+  # Nome exibido no site (explorer, titulo e links), sem renomear a nota no cofre
+  titulos: {}
+  #  "Guia do time.md": "Como usar"
   # Commit + push do repo do site ao fim de cada sync
   publicar: false

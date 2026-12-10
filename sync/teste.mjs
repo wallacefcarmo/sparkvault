@@ -414,6 +414,105 @@ caso('index.md inclui link para Saude da org quando presente e usa Guia do cofre
   assert.ok(existe('site/content/Acoes.md'));
 });
 
+// ---- modo Git: ideia enviada por push no repo do site entra no cofre no proximo sync (docs/modo-git.md)
+{
+  const envGit = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 'Teste',
+    GIT_AUTHOR_EMAIL: 'teste@example.invalid',
+    GIT_COMMITTER_NAME: 'Teste',
+    GIT_COMMITTER_EMAIL: 'teste@example.invalid',
+  };
+  const g = (cwd, ...args) => {
+    const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: envGit });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} falhou:\n${r.stderr}`);
+    return r.stdout.trim();
+  };
+  const remoto = path.join(T, 'remoto-site.git');
+  const siteGit = path.join(T, 'site-git');
+  const colega = path.join(T, 'colega');
+  fs.cpSync(path.join(ROOT, 'cofre-exemplo'), path.join(T, 'cofre-git'), { recursive: true });
+  fs.cpSync(path.join(T, 'cofre', 'Org'), path.join(T, 'cofre-git', 'Org'), { recursive: true });
+  g(T, 'init', '-q', '--bare', '-b', 'main', remoto);
+  g(T, 'clone', '-q', remoto, siteGit);
+  fs.writeFileSync(path.join(siteGit, 'README.md'), 'site de teste\n');
+  g(siteGit, 'add', 'README.md');
+  g(siteGit, 'commit', '-q', '-m', 'inicio');
+  g(siteGit, 'push', '-q', '-u', 'origin', 'main');
+  fs.writeFileSync(
+    path.join(T, 'config-git.yml'),
+    [
+      'org: Exemplo',
+      'vault: .teste/vault',
+      'estado: .teste/estado-git',
+      'cofreDestino: .teste/cofre-git',
+      'site:',
+      '  dir: .teste/site-git',
+      '  pastasCofre: [Ideias, Projetos, Sistemas, Objetos, _Agente, Templates]',
+      '  notasCofre: ["Início.md", "Mapa de Integrações.md"]',
+      '  titulos:',
+      '    "Mapa de Integrações.md": "Mapa do time"',
+      '',
+    ].join('\n'),
+  );
+  const site = (...args) => {
+    const r = rodarComConfig('.teste/config-git.yml', 'site.mjs', ...args);
+    if (r.status !== 0) throw new Error(`site.mjs falhou (exit ${r.status}):\n${r.stdout}\n${r.stderr}`);
+    return r.stdout + r.stderr;
+  };
+  site('--push');
+  caso('modo Git: primeiro push cria o manifesto e leva _Agente e Templates', () => {
+    assert.ok(existe('estado-git/site-exportado.json'));
+    assert.ok(existe('site-git/content/_Agente/Como analisar.md'));
+    assert.ok(existe('site-git/content/Templates/Ideia.md'));
+    assert.match(g(remoto, 'log', '--oneline', '-1'), /conteudo:/);
+  });
+  caso('modo Git: site.titulos troca o titulo e os links sem renomear a nota', () => {
+    assert.match(ler('site-git/content/Mapa de Integrações.md'), /^---\ntitle: "Mapa do time"/);
+    assert.match(ler('site-git/content/Início.md'), /\[\[Mapa de Integrações\|Mapa do time\]\]/);
+    assert.ok(existe('cofre-git/Mapa de Integrações.md'));
+  });
+  g(T, 'clone', '-q', remoto, colega);
+  const ideia = '---\ntipo: ideia\nstatus: ideia\nautor: Colega\ncriado: 2026-12-10\nanalise: pendente\n---\n# Ideia do colega\n\n## Ideia\nTeste.\n';
+  fs.writeFileSync(path.join(colega, 'content/Ideias/Ideia do colega.md'), ideia);
+  fs.writeFileSync(path.join(colega, 'content/Ideias/Nota sem tipo.md'), '# Sem tipo\n');
+  fs.writeFileSync(path.join(colega, 'content/Ideias/Ideia duplicada.md'), ideia);
+  fs.writeFileSync(path.join(colega, 'content/Ideias/Aviso de desconto alto no celular.md'), ideia); // edita nota ja exportada
+  g(colega, 'add', '-A');
+  g(colega, 'commit', '-q', '-m', 'ideia: Ideia do colega');
+  g(colega, 'push', '-q');
+  // nota com o mesmo nome criada no cofre depois do ultimo export
+  fs.writeFileSync(path.join(T, 'cofre-git/Ideias/Ideia duplicada.md'), '---\ntipo: ideia\n---\n# Do cofre\n');
+  const out = site('--push');
+  caso('modo Git: ideia nova do colega entra no cofre e o resto fica de fora', () => {
+    assert.equal(ler('cofre-git/Ideias/Ideia do colega.md').replace(/\r\n/g, '\n'), ideia); // autocrlf pode trocar o fim de linha
+    assert.match(out, /ideia vinda do Git copiada para o cofre: Ideias\/Ideia do colega\.md/);
+    assert.ok(!existe('cofre-git/Ideias/Nota sem tipo.md'));
+    assert.match(out, /Nota sem tipo\.md veio do Git sem tipo: ideia/);
+    assert.match(out, /Ideia duplicada\.md veio do Git com nome ja usado no cofre/);
+    assert.match(ler('cofre-git/Ideias/Ideia duplicada.md'), /# Do cofre/);
+    // edicao de nota que o sync ja exportou nao entra no cofre; o espelho volta o site ao que esta no cofre
+    assert.doesNotMatch(ler('cofre-git/Ideias/Aviso de desconto alto no celular.md'), /Ideia do colega/);
+    assert.doesNotMatch(ler('site-git/content/Ideias/Aviso de desconto alto no celular.md'), /Ideia do colega/);
+  });
+  caso('modo Git: segunda rodada nao importa de novo nem envia nada', () => {
+    assert.match(site('--push'), /sem mudancas de conteudo/);
+  });
+  // commit que nao subiu num sync anterior sobe no proximo, mesmo sem mudanca nova
+  fs.appendFileSync(path.join(T, 'cofre-git/Projetos/Portal do Cliente.md'), '\nLinha nova.\n');
+  g(siteGit, 'remote', 'set-url', 'origin', path.join(T, 'nao-existe.git'));
+  const falha = rodarComConfig('.teste/config-git.yml', 'site.mjs', '--push');
+  caso('modo Git: push com falha avisa em uma linha e guarda o commit', () => {
+    assert.equal(falha.status, 1);
+    assert.match(falha.stderr, /push falhou; 1 commit\(s\) ficam para o proximo sync/);
+  });
+  g(siteGit, 'remote', 'set-url', 'origin', remoto);
+  caso('modo Git: commit pendente sobe no proximo sync', () => {
+    assert.match(site('--push'), /0 arquivos novos e 1 commit\(s\) enviados/);
+    assert.equal(g(siteGit, 'rev-list', '--count', '@{u}..HEAD'), '0');
+  });
+}
+
 // ---------- testes do servidor MCP e micro-backend HTTP de acoes ao vivo ----------
 const casoAsync = async (nome, fn) => {
   await fn();

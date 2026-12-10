@@ -74,6 +74,7 @@ Passo a passo completo: [docs/instalacao.md](docs/instalacao.md).
 | [Instalação](docs/instalacao.md) | Do zero ao primeiro sync, rotina agendada e hook pós-deploy |
 | [Configuração](docs/configuracao.md) | Todas as chaves do `config.yml` |
 | [Cofre e ideias](docs/cofre.md) | Estrutura do cofre, modelo de ideia, uso com agente de IA |
+| [Modo Git](docs/modo-git.md) | Registrar ideias pelo Claude Code sem o cofre sincronizado (plugin, Git, importação no sync) |
 | [Uso e saúde da org](docs/uso-e-saude.md) | O que é medido, quanto demora, o que fica de fora |
 | [Site e Ações MCP](docs/site.md) | Publicar com login (Docker, Entra ID) e habilitar ações ao vivo via MCP |
 
@@ -84,6 +85,7 @@ Passo a passo completo: [docs/instalacao.md](docs/instalacao.md).
 | `sync/` | Scripts Node: `sync.mjs` (orquestra), `retrieve.mjs`, `generate.mjs`, `publish.mjs`, `uso.mjs`, `saude.mjs`, `site.mjs`, `deploy-sync.mjs`, `exec.mjs`, `agendar.ps1` |
 | `salesforce/` | Projeto sfdx só para o retrieve (`manifest/package.xml`) |
 | `site/` | Modelo do portal: Quartz, tema Lightning, componentes (`Acoes.tsx`, `Paineis.tsx`, `Classificador.tsx`...), micro-backend MCP (`api/`), Dockerfile, login |
+| `plugin/wallstorm-vault/` | Plugin do Claude Code: skill `cofre-de-ideias` e comando `/wallstorm-vault:cofre` (modo Git) |
 | `cofre-exemplo/` | Cofre Obsidian de exemplo: modelos de ideia e projeto, guia do agente, painel |
 | `exemplo/` | Metadados fictícios para o teste |
 

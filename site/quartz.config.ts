@@ -18,7 +18,7 @@ const config: QuartzConfig = {
     locale: "pt-BR",
     // dominio publico do site, usado em sitemap/RSS
     baseUrl: process.env.SITE_HOST ?? "wallstorm-vault.local",
-    ignorePatterns: ["private", "templates", ".obsidian"],
+    ignorePatterns: ["private", "templates", "Templates", "_Agente", ".obsidian"],
     defaultDateType: "modified",
     // Identidade WallStorm Vault (Storm Navy + Volt Violet). Fonte do sistema, sem Google Fonts.
     // Tokens extras e desenho dos componentes: estilo/custom.scss.

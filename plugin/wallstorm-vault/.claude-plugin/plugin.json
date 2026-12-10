@@ -1,0 +1,5 @@
+{
+  "name": "wallstorm-vault",
+  "version": "0.1.0",
+  "description": "Registrar e analisar ideias no cofre de ideias do WallStorm Vault, ligadas à documentação da org Salesforce. Funciona com o cofre local (Obsidian) ou pelo Git, com o comando /wallstorm-vault:cofre."
+}

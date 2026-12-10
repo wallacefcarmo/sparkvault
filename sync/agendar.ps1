@@ -47,7 +47,9 @@ $logon.Delay = 'PT5M'
 $trigger = @($trigger, $logon)
 
 $node = (Get-Command node).Source
-$action = New-ScheduledTaskAction -Execute $node -Argument '"sync.mjs" --origem=agendado --se-necessario' -WorkingDirectory $SyncDir
+# conhost --headless: roda o node sem abrir janela de console
+$conhost = Join-Path $env:SystemRoot 'System32\conhost.exe'
+$action = New-ScheduledTaskAction -Execute $conhost -Argument "--headless `"$node`" sync.mjs --origem=agendado --se-necessario" -WorkingDirectory $SyncDir
 # Roda como o usuario atual (precisa da autenticacao do sf CLI no perfil dele), so com sessao aberta.
 # StartWhenAvailable: se o PC estava desligado no horario, roda assim que possivel.
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries

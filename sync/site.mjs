@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 
-import { ROOT, cfg, repoProprio } from './config.mjs';
+import { ROOT, STATE, cfg, repoProprio } from './config.mjs';
 import { gitNoDir } from './exec.mjs';
 const S = cfg.site ?? {};
 if (!cfg.cofreDestino || !S.dir) {
@@ -23,6 +23,53 @@ const dentroDe = (base, alvo) => {
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 };
 const ehTexto = (r) => /\.(md|svg|txt|json|ya?ml|csv)$/i.test(r);
+const ehMd = (r) => /\.md$/i.test(r);
+
+// ---------- travas (segredo e e-mail pessoal) ----------
+const SEGREDO = [
+  /(?:\*\*|\*|`|\b)(api[_-]?key|client[_-]?secret|secret|token|senha|password|pwd)(?:\*\*|\*|`)?\s*[:=]\s*`?["']?[A-Za-z0-9_\-+/=.]{12,}/i,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
+  /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
+  /\bgh[pousr]_[A-Za-z0-9]{30,}\b/,
+  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
+  /\bAIza[0-9A-Za-z_-]{35}\b/,
+  /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b/,
+  /\b00D[A-Za-z0-9]{12,15}![A-Za-z0-9._]{20,}/, // sessao Salesforce
+];
+// E-mail com cara de pessoa (nome.sobrenome@ ou nome_sobrenome@) aborta. Caixa funcional (chamados@, helpdesk@) passa.
+const EMAIL_PESSOAL = /(?<![A-Za-z0-9._-])[A-Za-z0-9]+(?:[._][A-Za-z0-9-]+)+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/;
+
+// ---------- ideias que chegaram pelo Git (modo Git, docs/modo-git.md) ----------
+// Quem nao tem o cofre sincronizado registra a ideia direto em content/Ideias do repo do site.
+// Antes de montar o espelho: puxa o repo e copia para o cofre as notas que o sync nunca exportou
+// (sem isso o espelho apagaria a ideia). O que ja foi exportado fica em <estado>/site-exportado.json.
+const EXPORTADO = path.join(STATE, 'site-exportado.json');
+const exportado = fs.existsSync(EXPORTADO) ? new Set(JSON.parse(fs.readFileSync(EXPORTADO, 'utf8'))) : null;
+if (process.argv.includes('--push') && fs.existsSync(path.join(SITE, '.git')) && repoProprio(SITE, gitNoDir(SITE))) {
+  try {
+    gitNoDir(SITE)(['pull', '-q', '--ff-only'], { stdio: 'pipe' });
+  } catch (e) {
+    console.warn(`Site: git pull falhou; ideias do Git ficam para o proximo sync: ${String(e.stderr || e.message).trim().split(/\r?\n/)[0]}`);
+  }
+}
+const dirIdeias = path.join(OUT, 'Ideias');
+if (exportado && fs.existsSync(dirIdeias)) {
+  for (const e of fs.readdirSync(dirIdeias, { withFileTypes: true })) {
+    const rel = `Ideias/${e.name}`;
+    if (!e.isFile() || !ehMd(e.name) || ignorar(rel) || exportado.has(rel)) continue;
+    const txt = fs.readFileSync(path.join(dirIdeias, e.name), 'utf8');
+    const destino = path.join(COFRE, 'Ideias', e.name);
+    if (!/^---\r?\n[\s\S]*?^tipo:\s*ideia\s*$/m.test(txt)) console.warn(`Site: ${rel} veio do Git sem tipo: ideia, ficou de fora.`);
+    else if (fs.existsSync(destino)) console.warn(`Site: ${rel} veio do Git com nome ja usado no cofre, ficou de fora.`);
+    else if (SEGREDO.some((re) => re.test(txt)) || EMAIL_PESSOAL.test(txt)) console.warn(`Site: ${rel} veio do Git com segredo ou e-mail pessoal, ficou de fora.`);
+    else {
+      fs.mkdirSync(path.dirname(destino), { recursive: true });
+      fs.writeFileSync(destino, txt);
+      console.log(`Site: ideia vinda do Git copiada para o cofre: ${rel}`);
+    }
+  }
+}
 
 // ---------- coleta: rel -> Buffer ----------
 const want = new Map();
@@ -64,18 +111,34 @@ for (const n of S.notasCofre ?? []) {
   }
 }
 
+// ---------- titulos no site (site.titulos: "nota.md": "Titulo") ----------
+// Troca o nome exibido (explorer, titulo, H1 e links [[nota]]) sem renomear a nota no cofre.
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+for (const [arq, titulo] of Object.entries(S.titulos ?? {})) {
+  const rel = path.normalize(String(arq));
+  const nome = path.basename(rel, path.extname(rel));
+  const t = String(titulo).replace(/[\r\n"]/g, ' ').trim();
+  if (!want.has(rel) || !ehMd(rel) || !t) continue;
+  let txt = want.get(rel).toString('utf8');
+  const temFm = /^---\r?\n[\s\S]*?\r?\n---/.test(txt);
+  txt = temFm
+    ? txt.replace(/^---\r?\n(?:title:[^\n]*\n)?/, () => `---\ntitle: "${t}"\n`)
+    : `---\ntitle: "${t}"\n---\n${txt}`;
+  txt = txt.replace(/^# .*$/m, () => `# ${t}`);
+  want.set(rel, Buffer.from(txt, 'utf8'));
+  const link = new RegExp(`\\[\\[${escRe(nome)}(#[^\\]|]*)?\\]\\]`, 'g');
+  for (const [r, b] of want) {
+    if (!ehMd(r)) continue;
+    const antes = b.toString('utf8');
+    const depois = antes
+      .split('\n')
+      .map((l) => l.replace(link, (_, anc = '') => `[[${nome}${anc}${/^\s*\|/.test(l) ? '\\|' : '|'}${t}]]`))
+      .join('\n');
+    if (depois !== antes) want.set(r, Buffer.from(depois, 'utf8'));
+  }
+}
+
 // ---------- trava contra segredos ----------
-const SEGREDO = [
-  /(?:\*\*|\*|`|\b)(api[_-]?key|client[_-]?secret|secret|token|senha|password|pwd)(?:\*\*|\*|`)?\s*[:=]\s*`?["']?[A-Za-z0-9_\-+/=.]{12,}/i,
-  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
-  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
-  /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
-  /\bgh[pousr]_[A-Za-z0-9]{30,}\b/,
-  /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
-  /\bAIza[0-9A-Za-z_-]{35}\b/,
-  /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b/,
-  /\b00D[A-Za-z0-9]{12,15}![A-Za-z0-9._]{20,}/, // sessao Salesforce
-];
 const suspeitos = [...want].filter(([r, b]) => ehTexto(r) && SEGREDO.some((re) => re.test(b.toString('utf8')))).map(([r]) => r);
 if (suspeitos.length) {
   console.error(`Site: possivel segredo em ${suspeitos.length} nota(s), publicacao abortada:\n- ${suspeitos.join('\n- ')}`);
@@ -91,8 +154,6 @@ for (const [r, b] of want) {
   const limpo = t.replace(ID_USUARIO, '005…');
   if (limpo !== t) want.set(r, Buffer.from(limpo, 'utf8'));
 }
-// E-mail com cara de pessoa (nome.sobrenome@ ou nome_sobrenome@) aborta. Caixa funcional (chamados@, helpdesk@) passa.
-const EMAIL_PESSOAL = /(?<![A-Za-z0-9._-])[A-Za-z0-9]+(?:[._][A-Za-z0-9-]+)+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/;
 const pessoais = [...want].filter(([r, b]) => ehTexto(r) && EMAIL_PESSOAL.test(b.toString('utf8'))).map(([r]) => r);
 if (pessoais.length) {
   console.error(`Site: possivel e-mail pessoal em ${pessoais.length} nota(s), publicacao abortada:\n- ${pessoais.join('\n- ')}`);
@@ -103,7 +164,7 @@ if (pessoais.length) {
 const fm = (buf) => {
   const m = buf.toString('utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/);
   try {
-    return m ? YAML.parse(m[1]) ?? {} : {};
+    return m ? YAML.parse(m[1], { logLevel: 'error' }) ?? {} : {};
   } catch {
     return {};
   }
@@ -125,8 +186,8 @@ const cel = (v) => esc(textoLimpo(v).replace(/\|/g, '\\|'));
 const TOM = {
   ideia: 'novo', prototipo: 'novo',
   planejado: 'andamento', 'em desenvolvimento': 'andamento', 'em homologacao': 'andamento', complementa: 'andamento',
-  avaliacao: 'espera', pausado: 'espera', 'melhoria futura': 'espera', depende: 'espera',
-  'em producao': 'resolvido', 'em uso': 'resolvido', concluido: 'resolvido', concluida: 'resolvido', 'ja existe': 'resolvido',
+  avaliacao: 'espera', pausado: 'espera', 'melhoria futura': 'espera', depende: 'espera', pendente: 'espera',
+  'em producao': 'resolvido', 'em uso': 'resolvido', concluido: 'resolvido', concluida: 'resolvido', 'ja existe': 'resolvido', feita: 'resolvido',
   conflita: 'erro', descartado: 'fechado', descartada: 'fechado', repete: 'fechado',
 };
 const tomDe = (v) => {
@@ -283,6 +344,8 @@ const prune = (dir, rel = '') => {
 };
 prune(OUT);
 console.log(`Site: content/ com ${want.size} arquivos (${gravados} gravados, ${removidos} removidos).`);
+fs.mkdirSync(path.dirname(EXPORTADO), { recursive: true });
+fs.writeFileSync(EXPORTADO, JSON.stringify([...want.keys()].map((r) => r.replace(/\\/g, '/')).sort(), null, 0));
 
 // ---------- commit + push do repo do site ----------
 if (process.argv.includes('--push')) {
@@ -295,12 +358,30 @@ if (process.argv.includes('--push')) {
   git(['add', '-A', 'content']);
   // so a data da pagina inicial mudou = nada a publicar
   const mudou = git(['diff', '--cached', '--name-only']).split(/\r?\n/).filter(Boolean);
-  if (!mudou.length || (mudou.length === 1 && mudou[0] === 'content/index.md' && git(['diff', '--cached', '--numstat']) === '1\t1\tcontent/index.md')) {
-    git(['reset', '-q']);
+  const soData = !mudou.length || (mudou.length === 1 && mudou[0] === 'content/index.md' && git(['diff', '--cached', '--numstat']) === '1\t1\tcontent/index.md');
+  if (soData) git(['reset', '-q']);
+  else git(['commit', '-q', '-m', `conteudo: ${hoje} UTC (${mudou.length} arquivos)`]);
+  // Commits de syncs anteriores cujo push falhou tambem sobem agora
+  let pendentes = 0;
+  try {
+    pendentes = Number(git(['rev-list', '--count', '@{u}..HEAD'], { stdio: 'pipe' }));
+  } catch {}
+  if (!pendentes) {
     console.log('Site: sem mudancas de conteudo, nada a enviar.');
   } else {
-    git(['commit', '-q', '-m', `conteudo: ${hoje} UTC (${mudou.length} arquivos)`]);
-    git(['push', '-q']);
-    console.log(`Site: ${mudou.length} arquivos enviados; a hospedagem reconstroi o site.`);
+    try {
+      try {
+        git(['push', '-q'], { stdio: 'pipe' });
+      } catch (e) {
+        // Recusado porque alguem enviou antes (ex.: ideia pelo modo Git): rebase e tenta de novo
+        if (!/rejected|fetch first|non-fast-forward/i.test(String(e.stderr || e.message))) throw e;
+        git(['pull', '-q', '--rebase', '--autostash'], { stdio: 'pipe' });
+        git(['push', '-q'], { stdio: 'pipe' });
+      }
+    } catch (e) {
+      console.error(`Site: push falhou; ${pendentes} commit(s) ficam para o proximo sync: ${String(e.stderr || e.message).trim().split(/\r?\n/)[0]}`);
+      process.exit(1);
+    }
+    console.log(`Site: ${soData ? 0 : mudou.length} arquivos novos e ${pendentes} commit(s) enviados; a hospedagem reconstroi o site.`);
   }
 }
