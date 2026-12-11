@@ -437,6 +437,9 @@ caso('index.md inclui link para Saude da org quando presente e usa Guia do cofre
   fs.cpSync(path.join(T, 'cofre', 'Org'), path.join(T, 'cofre-git', 'Org'), { recursive: true });
   g(T, 'init', '-q', '--bare', '-b', 'main', remoto);
   g(T, 'clone', '-q', remoto, siteGit);
+  // o site.mjs commita sem o env acima (como no uso real): identidade local, para rodar em CI sem git global
+  g(siteGit, 'config', 'user.name', 'Teste');
+  g(siteGit, 'config', 'user.email', 'teste@example.invalid');
   fs.writeFileSync(path.join(siteGit, 'README.md'), 'site de teste\n');
   g(siteGit, 'add', 'README.md');
   g(siteGit, 'commit', '-q', '-m', 'inicio');
